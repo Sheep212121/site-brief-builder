@@ -1,0 +1,246 @@
+@import "tailwindcss";
+
+/* Dark mode follows the OS, except inside .light-scope (the Puck editor, whose own UI is always light). */
+@custom-variant dark {
+  @media (prefers-color-scheme: dark) {
+    &:where(:not(.light-scope, .light-scope *)) {
+      @slot;
+    }
+  }
+}
+
+/*
+ * The client's site sizes itself by the width of the preview it sits in, not the browser window,
+ * so a 375px phone preview shows the real phone layout. ThemeRoot (.site-root) is that container.
+ * wide: tablet and up (768px), narrow: below that.
+ */
+@custom-variant wide (@container site (width >= 48rem));
+@custom-variant narrow (@container site (width < 48rem));
+
+.site-root {
+  container: site / inline-size;
+}
+
+/* "One section per screen": the preview scroller stops at the top of each section. */
+.bb-snap {
+  scroll-snap-type: y proximity;
+}
+.bb-snap [data-page-frame] section[data-hs] {
+  scroll-snap-align: start;
+}
+
+/*
+ * App chrome tokens (the client's site preview has its own tokens, see ThemeRoot).
+ * Paper and ink, plus one quiet green used only for "selected" and "done".
+ * Main buttons are ink, not the accent, so the accent never competes with the client's site colours.
+ */
+:root {
+  --app-bg: #f5f5f2;
+  --app-panel: #ffffff;
+  --app-text: #1c1c1a;
+  --app-muted: #66665f;
+  --app-line: #e3e2dd;
+  --accent: #1f6b4f;
+  --accent-ink: #ffffff;
+  --primary: #1c1c1a;
+  --primary-ink: #ffffff;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --app-bg: #121211;
+    --app-panel: #1a1a18;
+    --app-text: #ecebe6;
+    --app-muted: #a3a29a;
+    --app-line: #2d2d2a;
+    --accent: #5fb38e;
+    --accent-ink: #0e1a14;
+    --primary: #ecebe6;
+    --primary-ink: #121211;
+  }
+}
+
+.light-scope {
+  --app-bg: #f5f5f2;
+  --app-panel: #ffffff;
+  --app-text: #1c1c1a;
+  --app-muted: #66665f;
+  --app-line: #e3e2dd;
+  --accent: #1f6b4f;
+  --accent-ink: #ffffff;
+  --primary: #1c1c1a;
+  --primary-ink: #ffffff;
+  color-scheme: light;
+}
+
+@theme inline {
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-primary: var(--primary);
+  --color-primary-ink: var(--primary-ink);
+  --color-panel: var(--app-panel);
+  --color-line: var(--app-line);
+  --color-muted: var(--app-muted);
+  --color-ink: var(--app-text);
+  --color-canvas: var(--app-bg);
+}
+
+body {
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+}
+
+body {
+  background: var(--app-bg);
+  color: var(--app-text);
+}
+
+::selection {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--app-text);
+  outline-offset: 2px;
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(-4px);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/*
+ * Text size for the client's site preview. Tailwind text utilities read these variables, so
+ * scaling them here scales every size in the preview, and --hs lets one section enlarge or
+ * shrink its titles (3xl and up) without touching body text.
+ */
+.site-type {
+  --text-xs: calc(0.75rem * var(--ts, 1));
+  --text-sm: calc(0.875rem * var(--ts, 1));
+  --text-base: calc(1rem * var(--ts, 1));
+  --text-lg: calc(1.125rem * var(--ts, 1));
+  --text-xl: calc(1.25rem * var(--ts, 1));
+  --text-2xl: calc(1.5rem * var(--ts, 1));
+}
+.site-type,
+.site-type [data-hs] {
+  --text-3xl: calc(1.875rem * var(--ts, 1) * var(--hs, 1));
+  --text-4xl: calc(2.25rem * var(--ts, 1) * var(--hs, 1));
+  --text-5xl: calc(3rem * var(--ts, 1) * var(--hs, 1));
+  --text-6xl: calc(3.75rem * var(--ts, 1) * var(--hs, 1));
+  --text-7xl: calc(4.5rem * var(--ts, 1) * var(--hs, 1));
+  --text-8xl: calc(6rem * var(--ts, 1) * var(--hs, 1));
+}
+
+/* Card outline from the brief's Border choice (0px when "No border"). */
+.site-type .site-card {
+  border: var(--bw, 0px) solid var(--line);
+}
+
+/*
+ * Entrance animation chosen in the brief. Scroll-driven, so it plays as each section scrolls into
+ * view and never delays anything already on screen. Browsers without view timelines show no motion.
+ */
+@keyframes site-fade { from { opacity: 0; } }
+@keyframes site-rise { from { opacity: 0; transform: translateY(28px); } }
+@keyframes site-zoom { from { opacity: 0; transform: scale(0.96); } }
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .site-type[data-motion="fade"] [data-col] > *,
+    .site-type[data-motion="rise"] [data-col] > *,
+    .site-type[data-motion="zoom"] [data-col] > * {
+      animation: site-fade linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 60%;
+    }
+    .site-type[data-motion="rise"] [data-col] > * { animation-name: site-rise; }
+    .site-type[data-motion="zoom"] [data-col] > * { animation-name: site-zoom; }
+    /* One section can ask for its own entrance, whatever the site uses. */
+    .site-type [data-smotion="fade"] [data-col] > *,
+    .site-type [data-smotion="rise"] [data-col] > *,
+    .site-type [data-smotion="zoom"] [data-col] > * {
+      animation: site-fade linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 60%;
+    }
+    .site-type [data-smotion="rise"] [data-col] > * { animation-name: site-rise; }
+    .site-type [data-smotion="zoom"] [data-col] > * { animation-name: site-zoom; }
+  }
+  .site-type[data-hover="lift"] .site-card,
+  .site-type[data-hover="lift"] [data-btn],
+  .site-type[data-hover="dim"] [data-btn] {
+    transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1), filter 180ms ease, box-shadow 180ms ease;
+  }
+  .site-type[data-hover="lift"] .site-card:hover { transform: translateY(-4px); box-shadow: 0 14px 30px -18px rgba(0, 0, 0, 0.35); }
+  .site-type[data-hover="lift"] [data-btn]:hover { transform: translateY(-2px); }
+}
+.site-type[data-hover="dim"] [data-btn]:hover { filter: brightness(0.9); }
+
+/* Words the client marked: ==highlighted== and __underlined__ (see rich() in shared.tsx). */
+.site-type mark[data-mark="hl"] {
+  background: color-mix(in srgb, var(--btn) 28%, transparent);
+  color: inherit;
+  padding: 0 0.12em;
+  border-radius: 0.18em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.site-type [data-mark="ul"] {
+  text-decoration: underline;
+  text-decoration-color: var(--btn);
+  text-decoration-thickness: 0.09em;
+  text-underline-offset: 0.16em;
+}
+
+/* A section set to "no animation" stays still even when the site animates. */
+.site-type [data-smotion="none"] [data-col] > * {
+  animation: none;
+}
+
+/* Per-section heading weight, exact heading size, and body size overrides. */
+.site-type [data-fw] h1,
+.site-type [data-fw] h2,
+.site-type [data-fw] h3 {
+  font-weight: var(--fw-head);
+}
+.site-type [data-tpx] h1,
+.site-type [data-tpx] h2 {
+  font-size: var(--title-px);
+}
+.site-type [data-bpx] p,
+.site-type [data-bpx] li {
+  font-size: var(--body-px);
+}
+
+/* Logo strip, "Moving strip" layout: two copies slide by one copy's width, then loop. */
+@keyframes site-marquee { to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: no-preference) {
+  .site-type [data-marquee-track] { animation: site-marquee 36s linear infinite; }
+  .site-type [data-marquee]:hover [data-marquee-track] { animation-play-state: paused; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-type [data-marquee] { mask-image: none; }
+  .site-type [data-marquee-track] { width: auto; }
+  .site-type [data-marquee-track] > [aria-hidden] { display: none; }
+  .site-type [data-marquee-track] > :first-child { flex-wrap: wrap; justify-content: center; row-gap: 1.5rem; }
+}
