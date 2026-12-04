@@ -752,9 +752,21 @@ export function buildElementorTemplate(brief: Brief, page: SitePage): ElementorT
                 w.settings.typography_font_weight = e.fontWeight;
               }
               break;
-            case "icon":
-              w = widget("icon-box", { title_text: richHtml(e.text), primary_color: elLk.btn, title_color: elLk.text });
+            case "icon": {
+              const iconFile = e.fileId ? files.find((f) => f.id === e.fileId) : undefined;
+              w = widget("icon-box", {
+                title_text: richHtml(e.text),
+                primary_color: elLk.btn,
+                title_color: elLk.text,
+                ...(e.iconSize ? { icon_size: { unit: "px", size: e.iconSize } } : {}),
+                ...(iconFile
+                  ? { _title: `Custom SVG/icon file: ${zipPath(iconFile)}` }
+                  : e.svgCode
+                    ? { _title: "Custom inline SVG icon" }
+                    : {}),
+              });
               break;
+            }
             case "divider":
               w = e.style === "space" ? widget("spacer", { space: { unit: "px", size: 40 } }) : widget("divider", { style: e.style === "dots" ? "dotted" : "solid", color: elCol ?? lk.line });
               break;
@@ -763,7 +775,11 @@ export function buildElementorTemplate(brief: Brief, page: SitePage): ElementorT
               if (e.h) w.settings.height = { unit: "px", size: e.h };
               break;
             case "video":
-              w = widget("video", { video_type: "youtube", youtube_url: str(e.text) || "https://www.youtube.com/watch?v=dQw4w9WgXcQ" });
+              w = widget("video", {
+                video_type: "youtube",
+                youtube_url: str(e.text) || "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+                ...(e.h ? { height: { unit: "px", size: e.h } } : {}),
+              });
               break;
             case "map":
               w = widget("google_maps", { address: str(e.text) || "Kuala Lumpur", ...(e.h ? { height: { unit: "px", size: e.h } } : {}) });
@@ -771,9 +787,24 @@ export function buildElementorTemplate(brief: Brief, page: SitePage): ElementorT
             default:
               w = textW(e.text, elLk, align);
           }
-          if (widthPct != null) {
+          if (e.maxWidthPx) {
+            w.settings._element_width = "initial";
+            w.settings._element_custom_width = { unit: "px", size: e.maxWidthPx };
+          } else if (widthPct != null) {
             w.settings._element_width = "initial";
             w.settings._element_custom_width = { unit: "%", size: widthPct };
+          }
+          if (typeof e.radius === "number") {
+            w.settings._border_radius = { unit: "px", top: String(e.radius), right: String(e.radius), bottom: String(e.radius), left: String(e.radius), isLinked: true };
+          }
+          if (e.gradient?.from && e.gradient?.to) {
+            w.settings._background_background = "gradient";
+            w.settings._background_color = e.gradient.from;
+            w.settings._background_color_b = e.gradient.to;
+            w.settings._background_gradient_angle = { unit: "deg", size: e.gradient.angle ?? 135 };
+          } else if (normalizeHex(str(e.bgColor))) {
+            w.settings._background_background = "classic";
+            w.settings._background_color = normalizeHex(str(e.bgColor));
           }
           if (isFree) {
             w.settings._position = "absolute";
@@ -802,6 +833,43 @@ export function buildElementorTemplate(brief: Brief, page: SitePage): ElementorT
         children = [...sectionHeader(p, lk), ...(str(p.description) ? [textW(p.description, lk)] : [])];
     }
 
+    const bgMedia = str(p.bgMediaType);
+    const bgGrad = p.bgGradient as { from?: string; to?: string; angle?: number } | undefined;
+    const bgFile = typeof p.bgMediaFileId === "string" ? files.find((f) => f.id === p.bgMediaFileId) : undefined;
+    const overlayOpacity = typeof p.bgOverlay === "number" ? Math.max(0, Math.min(85, p.bgOverlay)) / 100 : 0.42;
+
+    const sectionBgSettings: Record<string, unknown> =
+      bgMedia === "gradient" && bgGrad?.from && bgGrad?.to
+        ? {
+            background_background: "gradient",
+            background_color: bgGrad.from,
+            background_color_b: bgGrad.to,
+            background_gradient_angle: { unit: "deg", size: bgGrad.angle ?? 135 },
+          }
+        : bgMedia === "image"
+          ? {
+              background_background: "classic",
+              background_image: { url: str(p.bgMediaUrl) || photoUrl(`${biz}-bg`, 1800, 1000), id: "" },
+              background_position: "center center",
+              background_size: "cover",
+              background_overlay_background: "classic",
+              background_overlay_color: "#000000",
+              background_overlay_opacity: { unit: "px", size: overlayOpacity },
+              ...(bgFile ? { _title: `${idx + 1}. ${meta?.label ?? b.type} (BG photo: ${zipPath(bgFile)})` } : {}),
+            }
+          : bgMedia === "video"
+            ? {
+                background_background: "video",
+                background_video_link: str(p.bgMediaUrl) || (bgFile ? zipPath(bgFile) : ""),
+                background_overlay_background: "classic",
+                background_overlay_color: "#000000",
+                background_overlay_opacity: { unit: "px", size: overlayOpacity },
+              }
+            : {
+                background_background: "classic",
+                background_color: lk.sbg,
+              };
+
     return {
       id: uid(),
       elType: "container",
@@ -813,8 +881,7 @@ export function buildElementorTemplate(brief: Brief, page: SitePage): ElementorT
         flex_direction: "column",
         flex_gap: { column: String(lk.gap), row: String(lk.gap), isLinked: true, unit: "px" },
         padding: { unit: "px", top: String(lk.padTop), right: String(lk.padRight), bottom: String(lk.padBottom), left: String(lk.padLeft), isLinked: false },
-        background_background: "classic",
-        background_color: lk.sbg,
+        ...sectionBgSettings,
         ...(p.height === "screen" && b.type !== "Navbar" && b.type !== "Footer"
           ? { min_height: { unit: "vh", size: 100 }, flex_justify_content: "center" }
           : {}),

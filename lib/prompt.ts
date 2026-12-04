@@ -165,12 +165,20 @@ function contentLines(type: string, p: Props): string[] {
           p.variant === "free"
             ? ` at left ${typeof e.x === "number" ? e.x : 4}%, top ${typeof e.y === "number" ? e.y : 6}%, width ${typeof e.w === "number" ? e.w : 44}%${typeof e.h === "number" ? `, height ${e.h}px` : ""}${typeof e.z === "number" ? `, layer ${e.z}` : ""}`
             : "";
+        const grad = e.gradient as { from?: string; to?: string; angle?: number; target?: string; opacity?: number } | undefined;
+        const gFrom = normalizeHex(str(grad?.from));
+        const gTo = normalizeHex(str(grad?.to));
         const styleParts = [
+          e.maxWidthPx ? `${e.maxWidthPx}px max-width` : "",
+          typeof e.h === "number" && p.variant !== "free" ? `${e.h}px height` : "",
           e.fontSize ? `${e.fontSize}px font` : "",
           e.fontWeight ? `weight ${e.fontWeight}` : "",
           normalizeHex(str(e.color)) ? `colour ${normalizeHex(str(e.color))}` : "",
+          normalizeHex(str(e.bgColor)) ? `box bg ${normalizeHex(str(e.bgColor))}` : "",
+          gFrom && gTo ? `${grad?.target ?? "gradient"} ${gFrom} -> ${gTo} (${grad?.angle ?? 135}deg)` : "",
           typeof e.radius === "number" ? `${e.radius}px radius` : "",
           typeof e.padding === "number" && e.padding > 0 ? `${e.padding}px padding` : "",
+          e.iconSize ? `${e.iconSize}px icon` : "",
         ].filter(Boolean);
         const sNote = `${freeNote}${styleParts.length ? ` [${styleParts.join(", ")}]` : ""}`;
         const n = `     ${i + 1}.`;
@@ -185,7 +193,7 @@ function contentLines(type: string, p: Props): string[] {
             out.push(`${n} Button (${e.style === "outline" ? "outline" : "solid accent"}${wNote})${sNote}: ${quote(e.text)}`);
             break;
           case "icon":
-            out.push(`${n} Icon: ${str(e.icon) || "Star"} in a soft accent tile${str(e.text) ? `, with the words ${quote(e.text)}` : ""}${wNote}${sNote}`);
+            out.push(`${n} Icon: ${file ? `custom SVG/icon file ${zipPath(file)}` : str(e.svgCode) ? "custom inline SVG graphic" : `${str(e.icon) || "Star"}`} in a soft accent tile${str(e.text) ? `, with the words ${quote(e.text)}` : ""}${wNote}${sNote}`);
             break;
           case "divider":
             out.push(`${n} ${e.style === "space" ? "Empty space (about 40px)" : e.style === "dots" ? "Divider of three dots" : "Thin divider line"}${wNote}${sNote}`);
@@ -226,10 +234,20 @@ export function describeSection(type: string, p: Props, brief: Brief, n: number)
   const ownTitlePx = typeof p.titlePx === "number" && p.titlePx > 0 ? p.titlePx : null;
   const ownBodyPx = typeof p.bodyPx === "number" && p.bodyPx > 0 ? p.bodyPx : null;
   const ownRadius = typeof p.radius === "number" && p.radius >= 0 ? p.radius : null;
-  if (ownBg || ownText || ownAccent || ownFonts || ownFw || ownTitlePx || ownBodyPx || ownRadius !== null) {
+  const bgMedia = str(p.bgMediaType);
+  const bgGrad = p.bgGradient as { from?: string; to?: string; angle?: number } | undefined;
+  const tGrad = p.titleGradient as { from?: string; to?: string; angle?: number } | undefined;
+  const sectionFiles = attachmentsOf(p);
+  const bgFile = typeof p.bgMediaFileId === "string" ? sectionFiles.find((f) => f.id === p.bgMediaFileId) : undefined;
+
+  if (ownBg || ownText || ownAccent || ownFonts || ownFw || ownTitlePx || ownBodyPx || ownRadius !== null || (bgMedia && bgMedia !== "none") || tGrad) {
     const parts = [
       ownBg ? `background ${ownBg} with ${ownText ?? inkOn(ownBg)} text` : ownText ? `text colour ${ownText}` : "",
       ownAccent ? `buttons and accents ${ownAccent} with ${inkOn(ownAccent)} text on them` : "",
+      bgMedia === "gradient" && bgGrad?.from && bgGrad?.to ? `background gradient ${bgGrad.from} -> ${bgGrad.to} (${bgGrad.angle ?? 135}deg)` : "",
+      bgMedia === "image" ? `background photo (${bgFile ? zipPath(bgFile) : str(p.bgMediaUrl) || "uploaded photo"}, ${typeof p.bgOverlay === "number" ? p.bgOverlay : 42}% overlay)` : "",
+      bgMedia === "video" ? `looping background video (${bgFile ? zipPath(bgFile) : str(p.bgMediaUrl) || "uploaded video"}, ${typeof p.bgOverlay === "number" ? p.bgOverlay : 42}% overlay)` : "",
+      tGrad?.from && tGrad?.to ? `heading text gradient ${tGrad.from} -> ${tGrad.to} (${tGrad.angle ?? 90}deg)` : "",
       ownFonts ? `fonts ${ownFonts.heading} for headings and ${ownFonts.body} for text` : "",
       ownFw ? `heading weight ${ownFw}` : "",
       ownTitlePx ? `heading size ${ownTitlePx}px` : "",

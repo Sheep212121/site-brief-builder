@@ -3,7 +3,7 @@
 import type { Data } from "@puckeditor/core";
 import { AnimatePresence, motion, MotionConfig } from "motion/react";
 import { useEffect, useRef, useState } from "react";
-import { ArrowUp, ArrowDown, Trash, Plus, CaretDown, PencilSimple, ArrowCounterClockwise, X, MagnifyingGlass, Monitor, DeviceTablet, DeviceMobile, EyeSlash, ArrowsOutLineVertical, HighlighterCircle, TextB, TextUnderline } from "@phosphor-icons/react";
+import { ArrowUp, ArrowDown, Trash, Plus, CaretDown, PencilSimple, ArrowCounterClockwise, X, MagnifyingGlass, Monitor, DeviceTablet, DeviceMobile, EyeSlash, ArrowsOutLineVertical, HighlighterCircle, TextB, TextUnderline, UploadSimple, FrameCorners } from "@phosphor-icons/react";
 import { config } from "@/lib/puck-config";
 import { sectionMeta, topicOf, topics, type SectionMeta, type Topic } from "@/lib/sections-meta";
 import { samplePaths } from "@/lib/placeholders";
@@ -87,6 +87,7 @@ const spacingOpts: { v: Spacing["mode"]; label: string }[] = [
 /** Space above and below one section: a preset, or exact pixels. */
 function SpacingControl({ value, onChange }: { value: Spacing | undefined; onChange: (v: Spacing) => void }) {
   const v = value ?? defaultSpacing;
+  const [linkTB, setLinkTB] = useState((v.top ?? 80) === (v.bottom ?? 80));
   return (
     <div className="flex flex-col gap-1.5">
       <span className="text-[13px] font-medium text-ink">Space above and below</span>
@@ -98,28 +99,48 @@ function SpacingControl({ value, onChange }: { value: Spacing | undefined; onCha
         ))}
       </div>
       {v.mode === "custom" ? (
-        <div className="mt-1 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-          {(
-            [
-              ["top", "Top", 400, 0],
-              ["bottom", "Bottom", 400, 0],
-              ["left", "Left", 160, 24],
-              ["right", "Right", 160, 24],
-            ] as const
-          ).map(([k, lbl, max, def]) => (
-            <label key={k} className="flex flex-col gap-1 text-[12px] text-muted">
-              {lbl} (px)
-              <input
-                type="number"
-                min={0}
-                max={max}
-                step={4}
-                value={v[k] ?? def}
-                onChange={(e) => onChange({ ...v, [k]: Math.max(0, Math.min(max, Number(e.target.value) || 0)) })}
-                className={cx(inputCls, "h-9 w-full")}
-              />
-            </label>
-          ))}
+        <div className="mt-1 space-y-2">
+          <label className="inline-flex items-center gap-2 text-[12px] text-ink">
+            <input
+              type="checkbox"
+              checked={linkTB}
+              onChange={(e) => {
+                const on = e.target.checked;
+                setLinkTB(on);
+                if (on) onChange({ ...v, bottom: v.top ?? 80 });
+              }}
+              className="size-3.5 accent-[var(--accent)]"
+            />
+            Keep top &amp; bottom gaps equal
+          </label>
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+            {(
+              [
+                ["top", "Top", 400, 0],
+                ["bottom", "Bottom", 400, 0],
+                ["left", "Left", 160, 24],
+                ["right", "Right", 160, 24],
+              ] as const
+            ).map(([k, lbl, max, def]) => (
+              <label key={k} className="flex flex-col gap-1 text-[12px] text-muted">
+                {lbl} (px)
+                <input
+                  type="number"
+                  min={0}
+                  max={max}
+                  step={4}
+                  value={v[k] ?? def}
+                  onChange={(e) => {
+                    const num = Math.max(0, Math.min(max, Number(e.target.value) || 0));
+                    if (linkTB && k === "top") onChange({ ...v, top: num, bottom: num });
+                    else if (linkTB && k === "bottom") onChange({ ...v, top: num, bottom: num });
+                    else onChange({ ...v, [k]: num });
+                  }}
+                  className={cx(inputCls, "h-9 w-full")}
+                />
+              </label>
+            ))}
+          </div>
         </div>
       ) : null}
     </div>
@@ -147,7 +168,33 @@ const devices = [
 ] as const;
 
 /** Shared look and style choices; the text list above skips them and they get their own controls. */
-const styleFields = new Set(["variant", "titleAlign", "titleSize", "background", "spacing", "showOn", "height", "notes", "bgColor", "textColor", "accentColor", "fonts", "fontWeight", "titlePx", "bodyPx", "radius", "motion", "canvasHeight"]);
+const styleFields = new Set([
+  "variant",
+  "titleAlign",
+  "titleSize",
+  "background",
+  "spacing",
+  "showOn",
+  "height",
+  "notes",
+  "bgColor",
+  "textColor",
+  "accentColor",
+  "bgMediaType",
+  "bgGradient",
+  "bgMediaFileId",
+  "bgMediaUrl",
+  "bgOverlay",
+  "bgOverlayColor",
+  "titleGradient",
+  "fonts",
+  "fontWeight",
+  "titlePx",
+  "bodyPx",
+  "radius",
+  "motion",
+  "canvasHeight",
+]);
 
 /** One colour for this section only: a picker, swatches, the hex, and a way back to the site's colour. */
 function ColourPick({ label, value, fallback, swatches, onChange }: { label: string; value: string | undefined; fallback: string; swatches?: string[]; onChange: (v: string) => void }) {
@@ -215,7 +262,14 @@ const weightOpts = [
   { v: "700", label: "Bold" },
 ] as const;
 
-/** This section's own colours, fonts, typography, corner radius and entrance animation. */
+const bgGradientPresets = [
+  { label: "Forest dawn", from: "#344B37", to: "#1B2840", angle: 135 },
+  { label: "Warm sand", from: "#FAF5EE", to: "#E9D8B7", angle: 135 },
+  { label: "Sunset", from: "#984E3E", to: "#D97706", angle: 135 },
+  { label: "Violet night", from: "#1E1B4B", to: "#7E22CE", angle: 135 },
+];
+
+/** This section's own colours, background media, gradients, fonts, typography, corner radius and entrance animation. */
 function LookControl({ p, onProps }: { p: Record<string, unknown>; onProps: (patch: Record<string, unknown>) => void }) {
   const brief = useBuilder((s) => s.brief);
   const pal = resolvePalette(brief);
@@ -223,19 +277,188 @@ function LookControl({ p, onProps }: { p: Record<string, unknown>; onProps: (pat
   const cur = (p.motion as string | undefined) ?? "site";
   const curFw = (p.fontWeight as string | undefined) ?? "site";
   const [fontCat, setFontCat] = useState("all");
+  const bgFileRef = useRef<HTMLInputElement>(null);
+  const [bgMediaBusy, setBgMediaBusy] = useState(false);
   const curFont = (p.fonts as string | undefined) ?? "";
   const shownFonts = fontPairs.filter((f) => fontCat === "all" || f.category === fontCat || f.value === curFont);
+
+  const bgMediaType = (p.bgMediaType as string | undefined) ?? "none";
+  const bgGrad = (p.bgGradient as { from?: string; to?: string; angle?: number } | undefined) ?? { from: pal.accent, to: pal.secondary, angle: 135 };
+  const tGrad = (p.titleGradient as { from?: string; to?: string; angle?: number } | undefined) ?? null;
+
+  const uploadSectionBg = async (file: File | undefined) => {
+    if (!file) return;
+    setBgMediaBusy(true);
+    const a = await addFile(file).catch(() => null);
+    setBgMediaBusy(false);
+    if (!a || typeof a === "string") return;
+    const files = attachmentsOf(p);
+    onProps({
+      attachments: [...files, a],
+      bgMediaType: a.kind === "video" ? "video" : "image",
+      bgMediaFileId: a.id,
+    });
+  };
 
   return (
     <div className="flex flex-col gap-3 rounded-xl border border-line p-3">
       <div>
-        <span className="block text-[13px] font-medium text-ink">This section&apos;s own look</span>
+        <span className="block text-[13px] font-medium text-ink">This section&apos;s own look &amp; background</span>
         <span className="block text-[12px] leading-snug text-muted">Leave empty to follow the colours, fonts, size and animation from the Brief.</span>
       </div>
+
+      {/* Section Background Style (Solid / Gradient / Image / Video) */}
+      <div className="flex flex-col gap-2 rounded-lg border border-line bg-canvas/40 p-2.5">
+        <span className="text-[12.5px] font-medium text-ink">Background layer</span>
+        <div role="radiogroup" aria-label="Section background type" className="inline-flex flex-wrap self-start rounded-lg bg-[color-mix(in_srgb,var(--app-text)_6%,transparent)] p-1">
+          {(
+            [
+              ["none", "Solid"],
+              ["gradient", "Gradient"],
+              ["image", "Image"],
+              ["video", "Video"],
+            ] as const
+          ).map(([k, lbl]) => (
+            <button
+              key={k}
+              type="button"
+              role="radio"
+              aria-checked={bgMediaType === k}
+              onClick={() =>
+                onProps({
+                  bgMediaType: k,
+                  ...(k === "gradient" && !p.bgGradient ? { bgGradient: { from: pal.accent, to: pal.secondary, angle: 135 } } : {}),
+                })
+              }
+              className={seg(bgMediaType === k)}
+            >
+              {lbl}
+            </button>
+          ))}
+        </div>
+
+        {bgMediaType === "gradient" ? (
+          <div className="space-y-2 pt-1">
+            <div className="flex flex-wrap gap-1.5">
+              {bgGradientPresets.map((pr) => (
+                <button
+                  key={pr.label}
+                  type="button"
+                  onClick={() => onProps({ bgGradient: { from: pr.from, to: pr.to, angle: pr.angle } })}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-line bg-panel px-2.5 py-1 text-[11px] text-ink hover:border-ink/40"
+                >
+                  <span className="size-3 rounded-full" style={{ backgroundImage: `linear-gradient(${pr.angle}deg, ${pr.from}, ${pr.to})` }} />
+                  {pr.label}
+                </button>
+              ))}
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+              <label className="flex flex-col gap-1 text-[11px] text-muted">
+                From
+                <div className="flex items-center gap-1">
+                  <input type="color" aria-label="Section gradient from" value={normalizeHex(bgGrad.from) ?? pal.accent} onChange={(e) => onProps({ bgGradient: { ...bgGrad, from: e.target.value, to: bgGrad.to ?? pal.secondary, angle: bgGrad.angle ?? 135 } })} className="h-7 w-7 shrink-0 cursor-pointer rounded border border-line bg-panel p-0.5" />
+                  <input value={bgGrad.from ?? ""} onChange={(e) => onProps({ bgGradient: { ...bgGrad, from: e.target.value, to: bgGrad.to ?? pal.secondary, angle: bgGrad.angle ?? 135 } })} className={cx(inputCls, "h-7 min-w-0 flex-1 px-1.5 font-mono text-[10.5px]")} />
+                </div>
+              </label>
+              <label className="flex flex-col gap-1 text-[11px] text-muted">
+                To
+                <div className="flex items-center gap-1">
+                  <input type="color" aria-label="Section gradient to" value={normalizeHex(bgGrad.to) ?? pal.secondary} onChange={(e) => onProps({ bgGradient: { ...bgGrad, from: bgGrad.from ?? pal.accent, to: e.target.value, angle: bgGrad.angle ?? 135 } })} className="h-7 w-7 shrink-0 cursor-pointer rounded border border-line bg-panel p-0.5" />
+                  <input value={bgGrad.to ?? ""} onChange={(e) => onProps({ bgGradient: { ...bgGrad, from: bgGrad.from ?? pal.accent, to: e.target.value, angle: bgGrad.angle ?? 135 } })} className={cx(inputCls, "h-7 min-w-0 flex-1 px-1.5 font-mono text-[10.5px]")} />
+                </div>
+              </label>
+              <label className="flex flex-col gap-1 text-[11px] text-muted">
+                Angle ({bgGrad.angle ?? 135}°)
+                <input type="number" min={0} max={360} step={15} value={bgGrad.angle ?? 135} onChange={(e) => onProps({ bgGradient: { ...bgGrad, from: bgGrad.from ?? pal.accent, to: bgGrad.to ?? pal.secondary, angle: Math.max(0, Math.min(360, Number(e.target.value) || 0)) } })} className={cx(inputCls, "h-7 px-1.5 text-[11.5px]")} />
+              </label>
+            </div>
+          </div>
+        ) : null}
+
+        {bgMediaType === "image" || bgMediaType === "video" ? (
+          <div className="space-y-2 pt-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={bgMediaBusy}
+                onClick={() => bgFileRef.current?.click()}
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-dashed border-[color-mix(in_srgb,var(--app-text)_30%,transparent)] bg-panel px-2.5 text-[12px] font-medium text-ink hover:border-accent hover:text-accent"
+              >
+                <UploadSimple size={14} /> {bgMediaBusy ? "Uploading…" : p.bgMediaFileId ? `Replace ${bgMediaType}` : `Upload ${bgMediaType}`}
+              </button>
+              <input
+                ref={bgFileRef}
+                type="file"
+                accept={bgMediaType === "video" ? "video/*" : "image/*"}
+                className="hidden"
+                onChange={(e) => {
+                  uploadSectionBg(e.target.files?.[0]);
+                  e.target.value = "";
+                }}
+              />
+              {p.bgMediaFileId || p.bgMediaUrl ? (
+                <button type="button" onClick={() => onProps({ bgMediaType: "none", bgMediaFileId: undefined, bgMediaUrl: "" })} className="text-[11.5px] text-muted underline hover:text-ink">
+                  Clear background
+                </button>
+              ) : null}
+            </div>
+            <input
+              aria-label={`Background ${bgMediaType} URL`}
+              value={String(p.bgMediaUrl ?? "")}
+              placeholder={bgMediaType === "video" ? "Or paste MP4 / WebM URL…" : "Or paste photo URL (https://...)"}
+              onChange={(e) => onProps({ bgMediaUrl: e.target.value })}
+              className={cx(inputCls, "h-8 text-[12px]")}
+            />
+            <div className="flex items-center justify-between gap-2 text-[11.5px] text-muted">
+              <span>Overlay tint ({typeof p.bgOverlay === "number" ? p.bgOverlay : 42}%)</span>
+              <input type="range" min={0} max={85} aria-label="Section background overlay opacity" value={typeof p.bgOverlay === "number" ? p.bgOverlay : 42} onChange={(e) => onProps({ bgOverlay: Number(e.target.value) })} className="w-32 accent-[var(--accent)]" />
+            </div>
+          </div>
+        ) : null}
+      </div>
+
       <div className="grid gap-3 sm:grid-cols-2">
         <ColourPick label="Section colour" value={p.bgColor as string | undefined} fallback={pal.bg} swatches={swatches} onChange={(bgColor) => onProps({ bgColor })} />
         <ColourPick label="Text colour" value={p.textColor as string | undefined} fallback={pal.text} swatches={swatches} onChange={(textColor) => onProps({ textColor })} />
         <ColourPick label="Button colour" value={p.accentColor as string | undefined} fallback={pal.accent} swatches={swatches} onChange={(accentColor) => onProps({ accentColor })} />
+      </div>
+
+      {/* Heading text gradient */}
+      <div className="rounded-lg border border-line bg-canvas/30 p-2.5">
+        <div className="flex items-center justify-between">
+          <span className="text-[12px] font-medium text-ink">Heading text gradient</span>
+          {tGrad ? (
+            <button type="button" onClick={() => onProps({ titleGradient: undefined })} className="text-[11px] text-muted underline hover:text-ink">
+              Reset
+            </button>
+          ) : (
+            <button type="button" onClick={() => onProps({ titleGradient: { from: pal.accent, to: pal.secondary, angle: 90 } })} className="text-[11px] font-medium text-accent underline underline-offset-2">
+              + Add gradient
+            </button>
+          )}
+        </div>
+        {tGrad ? (
+          <div className="mt-2 grid grid-cols-3 gap-2">
+            <label className="flex flex-col gap-1 text-[11px] text-muted">
+              From
+              <div className="flex items-center gap-1">
+                <input type="color" aria-label="Heading gradient from" value={normalizeHex(tGrad.from) ?? pal.accent} onChange={(e) => onProps({ titleGradient: { ...tGrad, from: e.target.value, to: tGrad.to ?? pal.secondary, angle: tGrad.angle ?? 90 } })} className="h-7 w-7 shrink-0 cursor-pointer rounded border border-line bg-panel p-0.5" />
+                <input value={tGrad.from ?? ""} onChange={(e) => onProps({ titleGradient: { ...tGrad, from: e.target.value, to: tGrad.to ?? pal.secondary, angle: tGrad.angle ?? 90 } })} className={cx(inputCls, "h-7 min-w-0 flex-1 px-1.5 font-mono text-[10.5px]")} />
+              </div>
+            </label>
+            <label className="flex flex-col gap-1 text-[11px] text-muted">
+              To
+              <div className="flex items-center gap-1">
+                <input type="color" aria-label="Heading gradient to" value={normalizeHex(tGrad.to) ?? pal.secondary} onChange={(e) => onProps({ titleGradient: { ...tGrad, from: tGrad.from ?? pal.accent, to: e.target.value, angle: tGrad.angle ?? 90 } })} className="h-7 w-7 shrink-0 cursor-pointer rounded border border-line bg-panel p-0.5" />
+                <input value={tGrad.to ?? ""} onChange={(e) => onProps({ titleGradient: { ...tGrad, from: tGrad.from ?? pal.accent, to: e.target.value, angle: tGrad.angle ?? 90 } })} className={cx(inputCls, "h-7 min-w-0 flex-1 px-1.5 font-mono text-[10.5px]")} />
+              </div>
+            </label>
+            <label className="flex flex-col gap-1 text-[11px] text-muted">
+              Angle ({tGrad.angle ?? 90}°)
+              <input type="number" min={0} max={360} step={15} value={tGrad.angle ?? 90} onChange={(e) => onProps({ titleGradient: { ...tGrad, from: tGrad.from ?? pal.accent, to: tGrad.to ?? pal.secondary, angle: Math.max(0, Math.min(360, Number(e.target.value) || 0)) } })} className={cx(inputCls, "h-7 px-1.5 text-[11.5px]")} />
+            </label>
+          </div>
+        ) : null}
       </div>
       <div className="flex flex-col gap-1.5">
         <span className="text-[13px] font-medium text-ink">Fonts</span>
@@ -794,6 +1017,82 @@ export function SimpleEditor({ page, onAdvanced }: { page: SitePage; onAdvanced:
     const i = current().findIndex((x) => x.props.id === selected);
     insertAt(blk, i >= 0 ? Math.min(i + 1, footerIndex()) : footerIndex());
   };
+  const convertToFreeCanvas = (sectionId: string) => {
+    const now = current();
+    const b = now.find((x) => x.props.id === sectionId);
+    if (!b || b.type === "Navbar" || b.type === "Footer") return;
+    if (b.type === "Elements" && b.props.variant === "free") return;
+
+    const p = b.props;
+    const preservedStyle: Record<string, unknown> = {};
+    for (const k of styleFields) {
+      if (k !== "variant" && p[k] !== undefined) preservedStyle[k] = p[k];
+    }
+    if (Array.isArray(p.attachments)) preservedStyle.attachments = p.attachments;
+
+    let nextItems: El[] = [];
+    if (b.type === "Elements") {
+      nextItems = ((p.items as El[] | undefined) ?? []).map((it, idx) => {
+        const box = defaultFreeBox(it, idx);
+        return { ...it, x: it.x ?? box.x, y: it.y ?? box.y, w: it.w ?? box.w, z: it.z ?? box.z };
+      });
+    } else {
+      const hasRightMedia = b.type === "Hero" ? p.variant !== "minimal" && p.variant !== "fullbleed" : b.type === "ImageText" || b.type === "Cta" || b.type === "CaseStudy";
+      const copyW = hasRightMedia ? 46 : 62;
+      const firstFile = attachmentsOf(p).find((f) => f.kind === "image");
+      if (b.type === "Hero" && p.variant === "fullbleed" && !p.bgMediaFileId && firstFile) {
+        preservedStyle.bgMediaType = "image";
+        preservedStyle.bgMediaFileId = firstFile.id;
+      }
+      const headTxt = typeof p.heading === "string" && p.heading.trim() ? p.heading : "";
+      const subTxt = typeof p.subheading === "string" && p.subheading.trim() ? p.subheading : typeof p.body === "string" && p.body.trim() ? p.body : "";
+      const cta1 = typeof p.primaryCta === "string" && p.primaryCta.trim() ? p.primaryCta : typeof p.ctaLabel === "string" && p.ctaLabel.trim() ? p.ctaLabel : "";
+      const cta2 = typeof p.secondaryCta === "string" && p.secondaryCta.trim() ? p.secondaryCta : "";
+
+      if (headTxt) nextItems.push({ ...newElement("heading"), text: headTxt, style: b.type === "Hero" ? "large" : "medium", x: 4, y: 10, w: copyW, z: 3 });
+      if (subTxt) nextItems.push({ ...newElement("text"), text: subTxt, x: 4, y: headTxt ? 38 : 12, w: copyW, z: 3 });
+      if (cta1) nextItems.push({ ...newElement("button"), text: cta1, style: "solid", x: 4, y: 66, w: 22, z: 4 });
+      if (cta2) nextItems.push({ ...newElement("button"), text: cta2, style: "outline", x: 28, y: 66, w: 22, z: 4 });
+
+      if (hasRightMedia) {
+        nextItems.push({
+          ...newElement("image"),
+          fileId: firstFile?.id,
+          hint: typeof p.imageHint === "string" ? p.imageHint : "",
+          x: 54,
+          y: 8,
+          w: 42,
+          h: 360,
+          z: 1,
+        });
+      } else if (Array.isArray(p.items)) {
+        (p.items as Record<string, unknown>[]).slice(0, 3).forEach((it, idx) => {
+          const line = [it.title, it.text, it.value, it.label, it.name, it.price].filter((v) => typeof v === "string" && v.trim()).join(" — ");
+          if (line) nextItems.push({ ...newElement("text"), text: line, x: 68, y: 12 + idx * 24, w: 28, z: 2 });
+        });
+      }
+      if (!nextItems.length) {
+        nextItems.push({ ...newElement("heading"), text: "Drag any words here", style: "medium", x: 6, y: 18, w: 48, z: 2 });
+      }
+    }
+
+    const freeBlock: Block = {
+      type: "Elements",
+      props: {
+        ...(config.components.Elements.defaultProps as object),
+        ...preservedStyle,
+        id: b.props.id,
+        variant: "free",
+        canvasHeight: 480,
+        items: nextItems,
+      },
+    };
+    save(now.map((x) => (x.props.id === sectionId ? freeBlock : x)));
+    setSelected(b.props.id);
+    setOpen(b.props.id);
+    setSelectedEl(nextItems[0]?.id ?? null);
+    setInlineEdit(null);
+  };
   const makeBlock = (type: string, extra: Record<string, unknown> = {}) =>
     ({ type, props: { ...(config.components[type as keyof typeof config.components].defaultProps as object), ...extra, id: `${type}-${uid()}` } }) as Block;
   const insertAt = (block: Block, index: number) => {
@@ -1054,7 +1353,16 @@ export function SimpleEditor({ page, onAdvanced }: { page: SitePage; onAdvanced:
                       </div>
                     ) : null}
                     {meta && meta.variants.length > 1 ? (
-                      <div className="flex justify-end px-3 pt-1">
+                      <div className="flex flex-wrap items-center justify-end gap-2 px-3 pt-1">
+                        {b.type !== "Navbar" && b.type !== "Footer" && b.props.variant !== "free" ? (
+                          <button
+                            type="button"
+                            onClick={() => convertToFreeCanvas(b.props.id)}
+                            className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-[12px] font-medium text-accent hover:bg-[color-mix(in_srgb,var(--accent)_10%,transparent)]"
+                          >
+                            <FrameCorners size={14} /> Free drag words &amp; boxes (Canva)
+                          </button>
+                        ) : null}
                         <CompareLayouts block={b} onPick={(variant) => patch(b.props.id, { variant })} />
                       </div>
                     ) : null}
@@ -1239,6 +1547,7 @@ export function SimpleEditor({ page, onAdvanced }: { page: SitePage; onAdvanced:
               canQuickImage={(b) => layoutShowsPhotos(b.type, b.props.variant)}
               onFreeTransform={freeTransform}
               onLayerEl={layerEl}
+              onConvertToFree={convertToFreeCanvas}
             />
             {inlineEdit
               ? (() => {

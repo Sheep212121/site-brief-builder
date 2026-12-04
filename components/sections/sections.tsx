@@ -212,12 +212,13 @@ export function Hero(p: HeroProps) {
       <Photo seed={seed(businessType, slot)} w={w} h={h} className={className} />
     );
 
+  const wideHero = p.variant === "minimal" || p.variant === "centered" || p.variant === "fullbleed";
   const copy = (big = false) => (
     <div data-stack className={`flex flex-col gap-[var(--g)] ${a}`}>
-      <h1 style={{ fontFamily: "var(--f-head)" }} className={`${big ? "text-5xl wide:text-7xl" : "text-4xl wide:text-6xl"} max-w-[16ch] font-semibold leading-[1.05] tracking-tight`}>
+      <h1 style={{ fontFamily: "var(--f-head)" }} className={`${big ? "text-5xl wide:text-7xl" : "text-4xl wide:text-6xl"} ${wideHero ? "max-w-[28ch]" : "max-w-[22ch]"} text-balance font-semibold leading-[1.06] tracking-tight`}>
         {rich(p.heading)}
       </h1>
-      {p.subheading ? <p className="max-w-[48ch] text-lg leading-relaxed text-[var(--m)]">{rich(p.subheading)}</p> : null}
+      {p.subheading ? <p className={`${wideHero ? "max-w-[66ch]" : "max-w-[54ch]"} text-pretty text-lg leading-relaxed text-[var(--m)]`}>{rich(p.subheading)}</p> : null}
       <div className="flex flex-wrap gap-3">
         <Button>{p.primaryCta}</Button>
         <Button ghost>{p.secondaryCta}</Button>
@@ -227,13 +228,13 @@ export function Hero(p: HeroProps) {
 
   if (p.variant === "fullbleed") {
     return (
-      <section data-section="hero" className="relative isolate overflow-hidden" style={{ minHeight: 560 }}>
+      <section data-section="hero" className="relative isolate overflow-hidden">
         <HeroBackdrop on={p.parallax === "on"}>
           {heroImg("hero-wide", 1800, 1000, "!rounded-none")}
           <div className="absolute inset-0 bg-black/55" />
         </HeroBackdrop>
         <Shell p={{ ...p, background: "inverse" }} className="!bg-transparent">
-          <div className="flex min-h-[420px] flex-col justify-center" style={{ color: "#fff", ["--m" as string]: "rgba(255,255,255,.78)", ["--line" as string]: "rgba(255,255,255,.4)", ["--t" as string]: "#fff" }}>
+          <div className="flex flex-col justify-center py-8" style={{ color: "#fff", ["--m" as string]: "rgba(255,255,255,.78)", ["--line" as string]: "rgba(255,255,255,.4)", ["--t" as string]: "#fff" }}>
             {copy(true)}
           </div>
         </Shell>

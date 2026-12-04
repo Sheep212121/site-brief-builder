@@ -217,7 +217,7 @@ body {
   animation: none;
 }
 
-/* Per-section heading weight, exact heading size, and body size overrides. */
+/* Per-section heading weight, exact heading size, body size, and gradient overrides. */
 .site-type [data-fw] h1,
 .site-type [data-fw] h2,
 .site-type [data-fw] h3 {
@@ -230,6 +230,16 @@ body {
 .site-type [data-bpx] p,
 .site-type [data-bpx] li {
   font-size: var(--body-px);
+}
+.site-type [data-tgrad] h1,
+.site-type [data-tgrad] h2 {
+  background-image: var(--title-grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.site-type section[data-hs] [data-col] > :last-child {
+  margin-bottom: 0;
 }
 
 /* Logo strip, "Moving strip" layout: two copies slide by one copy's width, then loop. */

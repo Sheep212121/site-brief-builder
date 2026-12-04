@@ -262,6 +262,7 @@ export function CanvasLayer({
   canQuickImage,
   onFreeTransform,
   onLayerEl,
+  onConvertToFree,
 }: {
   scroller: RefObject<HTMLDivElement | null>;
   blocks: Block[];
@@ -281,6 +282,7 @@ export function CanvasLayer({
   canQuickImage?: (block: Block) => boolean;
   onFreeTransform?: (sectionId: string, elId: string, patch: Partial<El>) => void;
   onLayerEl?: (sectionId: string, elId: string, dir: 1 | -1) => void;
+  onConvertToFree?: (sectionId: string) => void;
 }) {
   const [hover, setHover] = useState<Hit | null>(null);
   const [sel, setSel] = useState<Hit | null>(null);
@@ -768,6 +770,18 @@ export function CanvasLayer({
                     {onInlineOpen ? (
                       <button type="button" aria-label="Edit section text" title="Edit text here" onClick={() => onInlineOpen(blocks[selIndex].props.id, null, "", sel.box)} className={tool}>
                         <PencilSimple size={14} />
+                      </button>
+                    ) : null}
+                    {onConvertToFree && movable && !isFreeBlock ? (
+                      <button
+                        type="button"
+                        aria-label="Convert section to free drag canvas"
+                        title="Free drag words & boxes (Canva)"
+                        onClick={() => onConvertToFree(blocks[selIndex].props.id)}
+                        className="inline-flex h-7 items-center gap-1 rounded-md px-1.5 text-[11px] font-medium hover:bg-white/15 active:scale-95"
+                      >
+                        <FrameCorners size={13} />
+                        <span className="hidden sm:inline">Free drag</span>
                       </button>
                     ) : null}
                     {onQuickImage && canQuickImage?.(blocks[selIndex]) ? (

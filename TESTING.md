@@ -112,6 +112,7 @@ Tick each line. "Expect" is what a pass looks like.
 | Free canvas (Canva + Figma) | `Free canvas` mode with direct drag-anywhere, 7 resize handles, magnetic snap lines, layer Z-index controls, phone stacking, and Elementor absolute export | Done |
 | Public hosting (GitHub Pages) | Static export (`STATIC_EXPORT=1`) + `.github/workflows/deploy.yml` auto-deploys `main` to `https://sheep212121.github.io/site-brief-builder/` | Done |
 | Style Studio visual workflow | 5-step wizard (`Palette`, 6 comparable `Styles` w/ 3-cap, 18-section `Library` & live comparison modal, `Brand` industry/24-font presets & cover photo, side-by-side `Compare` / `Full page` / `Canva` / `Design brief`) | Done |
+| Headings, gaps, backgrounds & SVGs | Balanced hero headlines (`text-balance`, wider `max-w`), equal top/bottom gap lock, section background `Solid` / `Gradient` / `Image` / `Video`, heading & element width/height/radius/gradients, one-click `Free drag`, custom SVG upload & paste | Done |
 
 ## Conclusion
 
@@ -136,6 +137,7 @@ Tick each line. "Expect" is what a pass looks like.
 - Nested text marks: verified **Bold + Highlight + Underline** (`__==**...**==__`) stack and toggle cleanly without duplicate markers and render nested `<span data-mark="ul"><mark data-mark="hl"><strong data-mark="b">` in preview and Elementor JSON.
 - Free canvas (Canva + Figma): verified **New free canvas**, live drag (`X/Y%`), 7-handle corner/edge resize (`W%` and `px` height), `Bring forward` / `Send backward` (`zIndex`), exact drop coordinates from the bar, clean vertical stacking on Phone (`390px`), prompt coordinates, and Elementor `_position: "absolute"` JSON (`daniel-lim-home-elementor.json`).
 - Style Studio 5-step flow: verified `Palette` (29 palettes + `Terracotta` + custom `#274b81` modal), `Style` (6 live style thumbnails + max-3 shortlist cap on `Corporate`, `Editorial`, `Spotlight`), `Sections` (category filter 18→4, layout comparison modal switching `Services` to `Heading + list`, reordering, `Add Free Canvas (Canva)`), `Brand` (switching Industry to `Beauty & wellness` / `Bloom Ritual` + 24-font pairing browser filtering `Serif` → `Cormorant Garamond`), `Studio Preview` (`Compare styles`, `Full page`, `Customize (Canva)` dragging `[data-free-el]` to `13.1% / 22.7%`, `Your design brief` `Copy brief` + AI prompt General/Elementor + `bloom-ritual-home-elementor.json` 58,604 bytes).
+- Balanced headings, backgrounds, gradients & custom SVGs: verified `"Bread worth waking up for"` balanced on Minimal Hero with symmetric `80px` top/bottom padding and `"Keep top & bottom gaps equal"`, one-click `Free drag words & boxes (Canva)` converting Hero into `[data-elements="free"]` with live dragging (`--fx: 19%; --fy: 23.3%`), element Width (`480px`) / Height (`240px`) / Radius (`16px` / `24px`) + Text gradient + Image gradient overlay, section Gradient (`Forest dawn`) & Photo URL (`https://picsum.photos/id/42/1200/800`) background layers, and custom `<svg>` icon rendered at `48px`.
 - Type check, lint, normal production build, and GitHub Pages static export build (`STATIC_EXPORT=1`) pass with no errors.
 
 **Not checked in automated browser tool**

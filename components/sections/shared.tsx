@@ -26,6 +26,14 @@ export type CommonProps = {
   bgColor?: string;
   textColor?: string;
   accentColor?: string;
+  /** Rich section backgrounds: CSS gradient, full-bleed photo, or full-bleed looping video behind the section. */
+  bgMediaType?: "none" | "gradient" | "image" | "video";
+  bgGradient?: { from: string; to: string; angle: number };
+  bgMediaFileId?: string;
+  bgMediaUrl?: string;
+  bgOverlay?: number;
+  bgOverlayColor?: string;
+  titleGradient?: { from: string; to: string; angle: number };
   fonts?: string;
   fontWeight?: "site" | "400" | "500" | "600" | "700";
   titlePx?: number;
@@ -43,13 +51,17 @@ export function SectionLook({ p, children }: { p: Partial<CommonProps>; children
   const bg = normalizeHex(p.bgColor);
   const txt = normalizeHex(p.textColor);
   const accent = normalizeHex(p.accentColor);
+  const tFrom = normalizeHex(p.titleGradient?.from);
+  const tTo = normalizeHex(p.titleGradient?.to);
+  const tAngle = typeof p.titleGradient?.angle === "number" ? p.titleGradient.angle : 90;
   const pair = p.fonts ? fontPairs.find((f) => f.value === p.fonts) : undefined;
   const fw = p.fontWeight && p.fontWeight !== "site" ? p.fontWeight : undefined;
   const tpx = typeof p.titlePx === "number" && p.titlePx > 0 ? Math.max(16, Math.min(120, p.titlePx)) : undefined;
   const bpx = typeof p.bodyPx === "number" && p.bodyPx > 0 ? Math.max(12, Math.min(36, p.bodyPx)) : undefined;
   const rad = typeof p.radius === "number" && p.radius >= 0 ? Math.max(0, Math.min(60, p.radius)) : undefined;
   const motion = p.motion && p.motion !== "site" ? p.motion : undefined;
-  if (!bg && !txt && !accent && !pair && !fw && !tpx && !bpx && rad === undefined && !motion) return <>{children}</>;
+  const hasTGrad = !!(tFrom && tTo);
+  if (!bg && !txt && !accent && !pair && !fw && !tpx && !bpx && rad === undefined && !motion && !hasTGrad) return <>{children}</>;
   const style: Record<string, string> = {};
   if (bg) {
     const text = txt ?? inkOn(bg);
@@ -58,6 +70,7 @@ export function SectionLook({ p, children }: { p: Partial<CommonProps>; children
     Object.assign(style, { "--c-text": txt, "--c-muted": `color-mix(in srgb, ${txt} 68%, transparent)` });
   }
   if (accent) Object.assign(style, { "--c-accent": accent, "--c-accent-ink": inkOn(accent) });
+  if (hasTGrad) style["--title-grad"] = `linear-gradient(${tAngle}deg, ${tFrom}, ${tTo})`;
   if (pair) Object.assign(style, { "--f-head": pair.headVar, "--f-body": pair.bodyVar, fontFamily: pair.bodyVar });
   if (fw) style["--fw-head"] = fw;
   if (tpx) style["--title-px"] = `${tpx}px`;
@@ -73,6 +86,7 @@ export function SectionLook({ p, children }: { p: Partial<CommonProps>; children
       data-fw={fw ? "" : undefined}
       data-tpx={tpx ? "" : undefined}
       data-bpx={bpx ? "" : undefined}
+      data-tgrad={hasTGrad ? "" : undefined}
       style={style as CSSProperties}
     >
       {children}
@@ -114,18 +128,65 @@ export function backgroundVars(bg: Background | undefined): CSSProperties {
 
 export function Shell({ p, children, className = "", label }: { p: Partial<CommonProps>; children: ReactNode; className?: string; label?: string }) {
   const padX = p.spacing?.mode === "custom" && (p.spacing.left != null || p.spacing.right != null);
+  const bgFileUrl = useAssetUrl(p.bgMediaFileId);
+  const mediaSrc = bgFileUrl || (typeof p.bgMediaUrl === "string" && p.bgMediaUrl.trim() ? p.bgMediaUrl.trim() : "");
+  const mediaType = p.bgMediaType ?? "none";
+  const gFrom = normalizeHex(p.bgGradient?.from);
+  const gTo = normalizeHex(p.bgGradient?.to);
+  const gAngle = typeof p.bgGradient?.angle === "number" ? p.bgGradient.angle : 135;
+  const hasGradient = mediaType === "gradient" && !!gFrom && !!gTo;
+  const hasPhotoOrVideo = (mediaType === "image" || mediaType === "video") && !!mediaSrc;
+  const overlayAlpha = typeof p.bgOverlay === "number" ? Math.max(0, Math.min(85, p.bgOverlay)) / 100 : 0.42;
+  const overlayHex = normalizeHex(p.bgOverlayColor) ?? "#000000";
+
+  const mediaReadableVars: CSSProperties =
+    hasPhotoOrVideo && !normalizeHex(p.textColor)
+      ? ({
+          "--t": "#ffffff",
+          "--m": "rgba(255,255,255,0.82)",
+          "--line": "rgba(255,255,255,0.28)",
+          "--card": "rgba(255,255,255,0.12)",
+          color: "#ffffff",
+        } as CSSProperties)
+      : hasGradient && !normalizeHex(p.textColor)
+        ? ({
+            "--t": inkOn(gFrom!),
+            "--m": `color-mix(in srgb, ${inkOn(gFrom!)} 78%, transparent)`,
+            "--line": `color-mix(in srgb, ${inkOn(gFrom!)} 25%, transparent)`,
+            color: inkOn(gFrom!),
+          } as CSSProperties)
+        : {};
+
   return (
     <section
       data-section={label}
       data-hs
       data-height={p.height === "screen" ? "screen" : undefined}
-      style={{ ...backgroundVars(p.background), ...spacingStyle(p.spacing), "--hs": titleScale[p.titleSize ?? "default"] ?? 1, background: "var(--sbg)", color: "var(--t)", ...(p.height === "screen" ? { minHeight: "var(--vh, 100svh)" } : null) } as CSSProperties}
-      className={`relative ${p.height === "screen" ? "flex flex-col justify-center" : ""} ${className}`}
+      style={{
+        ...backgroundVars(p.background),
+        ...spacingStyle(p.spacing),
+        "--hs": titleScale[p.titleSize ?? "default"] ?? 1,
+        background: hasGradient ? `linear-gradient(${gAngle}deg, ${gFrom}, ${gTo})` : "var(--sbg)",
+        color: "var(--t)",
+        ...mediaReadableVars,
+        ...(p.height === "screen" ? { minHeight: "var(--vh, 100svh)" } : null),
+      } as CSSProperties}
+      className={`relative ${hasGradient || hasPhotoOrVideo ? "isolate overflow-hidden" : ""} ${p.height === "screen" ? "flex flex-col justify-center" : ""} ${className}`}
     >
+      {hasPhotoOrVideo ? (
+        <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+          {mediaType === "video" ? (
+            <video src={mediaSrc} muted loop playsInline autoPlay className="h-full w-full object-cover" />
+          ) : (
+            <img src={mediaSrc} crossOrigin="anonymous" alt="" className="h-full w-full object-cover" />
+          )}
+          <div className="absolute inset-0" style={{ background: overlayHex, opacity: overlayAlpha }} />
+        </div>
+      ) : null}
       <div
         data-col
         style={padX ? { paddingLeft: p.spacing?.left ?? 24, paddingRight: p.spacing?.right ?? 24 } : undefined}
-        className={padX ? "mx-auto w-full max-w-[calc(var(--cw)+48px)]" : "mx-auto w-full max-w-[calc(var(--cw)+48px)] px-6"}
+        className={padX ? "relative z-10 mx-auto w-full max-w-[calc(var(--cw)+48px)]" : "relative z-10 mx-auto w-full max-w-[calc(var(--cw)+48px)] px-6"}
       >
         {children}
       </div>
@@ -141,21 +202,21 @@ export function Heading({ p, className = "", size = "md" }: { p: Partial<CommonP
   return (
     <div data-stack className={`mb-[var(--g2)] flex flex-col gap-[var(--g)] ${a} ${className}`}>
       {p.heading ? (
-        <h2 style={{ fontFamily: "var(--f-head)" }} className={`${size === "lg" ? "text-4xl wide:text-5xl" : "text-3xl wide:text-4xl"} max-w-[22ch] font-semibold leading-[1.1] tracking-tight`}>
+        <h2 style={{ fontFamily: "var(--f-head)" }} className={`${size === "lg" ? "text-4xl wide:text-5xl" : "text-3xl wide:text-4xl"} max-w-[28ch] text-balance font-semibold leading-[1.1] tracking-tight`}>
           {rich(p.heading)}
         </h2>
       ) : null}
-      {p.subheading ? <p className="max-w-[60ch] text-base leading-relaxed text-[var(--m)] wide:text-lg">{rich(p.subheading)}</p> : null}
+      {p.subheading ? <p className="max-w-[64ch] text-pretty text-base leading-relaxed text-[var(--m)] wide:text-lg">{rich(p.subheading)}</p> : null}
     </div>
   );
 }
 
-export function Button({ children, ghost = false }: { children: ReactNode; ghost?: boolean }) {
+export function Button({ children, ghost = false, style }: { children: ReactNode; ghost?: boolean; style?: CSSProperties }) {
   if (!children) return null;
   return (
     <span
       data-btn
-      style={{ borderRadius: "var(--rb)" }}
+      style={{ borderRadius: "var(--rb)", ...style }}
       className={
         ghost
           ? "inline-flex h-11 items-center whitespace-nowrap border border-[var(--line)] px-5 text-sm font-medium text-[var(--t)]"
