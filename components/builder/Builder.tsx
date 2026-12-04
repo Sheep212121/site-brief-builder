@@ -1,27 +1,31 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowCounterClockwise, Check, ChatText, X } from "@phosphor-icons/react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { ArrowCounterClockwise, CaretDown, ChatText, X } from "@phosphor-icons/react";
+import { resolvePalette } from "@/lib/brief";
 import { useBuilder, useHydrated, type Step } from "@/lib/store";
-import { briefProblems } from "@/lib/brief";
-import { BriefStep } from "./BriefStep";
-import { LayoutStep } from "./LayoutStep";
-import { ReviewStep } from "./ReviewStep";
+import { cx } from "@/components/ui";
+import { Logo } from "@/components/Logo";
 import { OpenBrief } from "./OpenBrief";
 import { TemplateGallery } from "./TemplateGallery";
 import { VersionHistory } from "./VersionHistory";
-import { cx } from "@/components/ui";
-import { Logo } from "@/components/Logo";
+import { PaletteStep } from "./studio/PaletteStep";
+import { StyleStep } from "./studio/StyleStep";
+import { SectionsStep } from "./studio/SectionsStep";
+import { BrandStep } from "./studio/BrandStep";
+import { StudioPreviewStep, type StudioPreviewTab } from "./studio/StudioPreviewStep";
 
-const steps: { key: Step; label: string }[] = [
-  { key: "brief", label: "Brief" },
-  { key: "layout", label: "Layout" },
-  { key: "review", label: "Review & send" },
+const studioSteps: { key: "palette" | "style" | "sections" | "brand"; n: number; label: string }[] = [
+  { key: "palette", n: 1, label: "Palette" },
+  { key: "style", n: 2, label: "Style" },
+  { key: "sections", n: 3, label: "Sections" },
+  { key: "brand", n: 4, label: "Brand details" },
 ];
 
 function Skeleton() {
   return (
-    <div className="mx-auto grid w-full max-w-[1200px] gap-6 px-5 py-10 md:px-8 lg:grid-cols-[1fr_360px]" aria-busy="true" aria-label="Loading your brief">
+    <div className="mx-auto grid w-full max-w-[1200px] gap-6 px-5 py-10 md:px-8 lg:grid-cols-[1fr_360px]" aria-busy="true" aria-label="Loading Style Studio">
       <div className="flex flex-col gap-4">
         <div className="h-9 w-72 animate-pulse rounded-lg bg-line" />
         <div className="h-4 w-96 max-w-full animate-pulse rounded bg-line" />
@@ -38,77 +42,160 @@ export function Builder() {
   const hydrated = useHydrated();
   const step = useBuilder((s) => s.step);
   const brief = useBuilder((s) => s.brief);
-  const pages = useBuilder((s) => s.pages);
   const notes = useBuilder((s) => s.designerNotes);
   const { setStep, reset, clearNotes } = useBuilder.getState();
-  const briefOk = briefProblems(brief).length === 0;
-  const current = steps.findIndex((s) => s.key === step);
 
-  const canOpen = (k: Step) => k === "brief" || (k === "layout" && briefOk) || (k === "review" && briefOk && pages.length > 0);
+  const [previewTab, setPreviewTab] = useState<StudioPreviewTab>("compare");
+  const [editMenuOpen, setEditMenuOpen] = useState(false);
+  const editMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!editMenuOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (!editMenuRef.current?.contains(e.target as Node)) setEditMenuOpen(false);
+    };
+    document.addEventListener("mousedown", onDown);
+    return () => document.removeEventListener("mousedown", onDown);
+  }, [editMenuOpen]);
 
   const go = (k: Step) => {
     setStep(k);
     window.scrollTo({ top: 0 });
   };
 
+  const openPreviewTab = (t: StudioPreviewTab) => {
+    setPreviewTab(t);
+    if (t === "layout") go("layout");
+    else if (t === "review") go("review");
+    else go("preview");
+  };
+
+  const inPreviewShell = step === "preview" || step === "layout" || step === "review";
+  const resolvedTab: StudioPreviewTab = step === "layout" ? "layout" : step === "review" ? "review" : previewTab;
+
+  const pal = resolvePalette(brief);
+  const brandVars = {
+    "--studio-brand": pal.accent,
+    "--studio-brand-ink": pal.accentInk,
+    "--accent": pal.accent,
+    "--accent-ink": pal.accentInk,
+  } as CSSProperties;
+
   return (
-    <div className="flex min-h-[100dvh] flex-col">
-      <header className="sticky top-0 z-40 flex h-16 shrink-0 items-center gap-4 border-b border-line bg-panel px-4 md:px-6">
-        <Link href="/" className="shrink-0">
+    <div style={brandVars} className="flex min-h-[100dvh] flex-col">
+      <header className="sticky top-0 z-40 flex h-16 shrink-0 items-center gap-3 border-b border-line bg-panel px-4 md:px-6 no-print">
+        <Link href="/" className="flex shrink-0 items-center gap-2.5">
           <Logo />
+          <span className="hidden rounded-full border border-line bg-canvas px-2 py-0.5 text-[11px] font-medium text-muted lg:inline-block">
+            Style Studio
+          </span>
         </Link>
-        <nav aria-label="Progress" className="mx-auto">
-          <ol className="flex items-center gap-1 md:gap-2">
-            {steps.map((s, i) => {
-              const done = hydrated && i < current;
-              const active = hydrated && i === current;
-              const open = hydrated && canOpen(s.key);
+
+        {!inPreviewShell ? (
+          <nav aria-label="Studio steps" className="ml-auto flex items-center gap-1 md:gap-2">
+            {studioSteps.map((s) => {
+              const active = hydrated && step === s.key;
               return (
-                <li key={s.key} className="flex items-center gap-1 md:gap-2">
-                  {i > 0 ? <span aria-hidden className={cx("h-px w-4 transition-colors duration-300 md:w-8", done || active ? "bg-[color-mix(in_srgb,var(--app-text)_40%,transparent)]" : "bg-line")} /> : null}
-                  <button
-                    type="button"
-                    disabled={!open}
-                    aria-current={active ? "step" : undefined}
-                    aria-label={`Step ${i + 1}: ${s.label}${done ? " (done)" : ""}`}
-                    onClick={() => go(s.key)}
+                <button
+                  key={s.key}
+                  type="button"
+                  onClick={() => go(s.key)}
+                  aria-current={active ? "step" : undefined}
+                  className={cx(
+                    "relative flex h-10 items-center gap-2 rounded-lg px-2.5 text-[13px] transition-colors",
+                    active ? "font-semibold text-ink" : "text-muted hover:text-ink",
+                  )}
+                >
+                  <span
                     className={cx(
-                      "flex h-9 items-center gap-2 rounded-full px-2 text-sm transition-colors duration-150 md:px-3",
-                      active ? "font-medium text-ink" : "text-muted",
-                      open && !active && "hover:text-ink",
-                      !open && "cursor-not-allowed opacity-50",
+                      "grid size-5 place-items-center rounded-full text-[11px] font-semibold transition-colors",
+                      active ? "" : "border border-line text-muted",
                     )}
+                    style={active ? { background: "var(--studio-brand)", color: "var(--studio-brand-ink)" } : undefined}
                   >
+                    {s.n}
+                  </span>
+                  <span className="hidden sm:inline">{s.label}</span>
+                  {active ? (
                     <span
-                      className={cx(
-                        "grid size-6 place-items-center rounded-full text-[12px] font-semibold transition-all duration-300",
-                        active ? "bg-primary text-primary-ink" : done ? "bg-[color-mix(in_srgb,var(--accent)_14%,transparent)] text-accent" : "border border-line",
-                      )}
-                    >
-                      {done ? <Check size={12} weight="bold" /> : i + 1}
-                    </span>
-                    <span className={cx(active ? "inline" : "hidden sm:inline")}>{s.label}</span>
-                  </button>
-                </li>
+                      aria-hidden
+                      className="absolute inset-x-2 -bottom-[12px] h-[2px] rounded-full"
+                      style={{ background: "var(--studio-brand)" }}
+                    />
+                  ) : null}
+                </button>
               );
             })}
-          </ol>
-        </nav>
-        <TemplateGallery trigger="header" />
-        <VersionHistory />
-        <OpenBrief compact />
-        <button
-          type="button"
-          onClick={() => confirm("Start over? This clears your brief and pages. A copy is kept in History.") && reset()}
-          className="flex h-9 shrink-0 items-center gap-1.5 rounded-lg px-3 text-[13px] text-muted transition-colors hover:text-ink"
-        >
-          <ArrowCounterClockwise size={15} />
-          <span className="hidden md:inline">Start over</span>
-        </button>
+            <button
+              type="button"
+              onClick={() => openPreviewTab("full")}
+              className="ml-1 hidden items-center gap-1.5 rounded-full border border-line bg-canvas/70 px-3 py-1.5 text-[12px] font-medium text-ink transition-colors hover:border-ink/40 md:inline-flex"
+            >
+              5 Preview &amp; Canvas
+            </button>
+          </nav>
+        ) : (
+          <div ref={editMenuRef} className="relative ml-auto">
+            <button
+              type="button"
+              onClick={() => setEditMenuOpen(!editMenuOpen)}
+              aria-expanded={editMenuOpen}
+              className="inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-panel px-3.5 text-[13px] font-medium text-ink transition-colors hover:border-ink/40"
+            >
+              Edit a step <CaretDown size={13} className={cx("transition-transform", editMenuOpen && "rotate-180")} />
+            </button>
+            {editMenuOpen ? (
+              <div className="absolute right-0 top-full z-50 mt-1.5 w-52 rounded-xl border border-line bg-panel p-1.5 shadow-[0_18px_40px_-16px_rgba(0,0,0,0.28)]">
+                {studioSteps.map((s) => (
+                  <button
+                    key={s.key}
+                    type="button"
+                    onClick={() => {
+                      setEditMenuOpen(false);
+                      go(s.key);
+                    }}
+                    className="flex h-9 w-full items-center gap-2.5 rounded-lg px-3 text-left text-[13px] text-ink hover:bg-canvas"
+                  >
+                    <span className="text-[11px] font-semibold text-muted">{s.n}.</span>
+                    {s.label}
+                  </button>
+                ))}
+                <div className="my-1 border-t border-line" />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditMenuOpen(false);
+                    openPreviewTab("layout");
+                  }}
+                  className="flex h-9 w-full items-center rounded-lg px-3 text-left text-[13px] text-ink hover:bg-canvas"
+                >
+                  Customize in Canva Canvas
+                </button>
+              </div>
+            ) : null}
+          </div>
+        )}
+
+        <div className="hidden h-5 w-px bg-line md:block" />
+
+        <div className="flex items-center gap-0.5">
+          <TemplateGallery trigger="header" />
+          <VersionHistory />
+          <OpenBrief compact />
+          <button
+            type="button"
+            onClick={() => confirm("Start over? This clears your brief and pages. A copy is kept in History.") && reset()}
+            title="Start over"
+            className="flex h-9 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-[13px] text-muted transition-colors hover:text-ink"
+          >
+            <ArrowCounterClockwise size={15} />
+            <span className="hidden xl:inline">Start over</span>
+          </button>
+        </div>
       </header>
 
       {hydrated && notes ? (
-        <div role="note" className="border-b border-line bg-panel">
+        <div role="note" className="border-b border-line bg-panel no-print">
           <div className="mx-auto flex max-w-[1280px] items-start gap-3 px-5 py-3 md:px-8">
             <ChatText size={18} className="mt-0.5 shrink-0 text-accent" />
             <p className="min-w-0 flex-1 whitespace-pre-line text-sm">
@@ -125,12 +212,27 @@ export function Builder() {
       <main className="flex flex-1 flex-col">
         {!hydrated ? (
           <Skeleton />
-        ) : step === "brief" ? (
-          <BriefStep onNext={() => go("layout")} />
-        ) : step === "layout" ? (
-          <LayoutStep onNext={() => go("review")} />
+        ) : step === "palette" ? (
+          <PaletteStep onNext={() => go("style")} />
+        ) : step === "style" ? (
+          <StyleStep onBack={() => go("palette")} onNext={() => go("sections")} />
+        ) : step === "sections" ? (
+          <SectionsStep
+            onBack={() => go("style")}
+            onNext={() => go("brand")}
+            onOpenCanvas={() => openPreviewTab("layout")}
+          />
+        ) : step === "brand" ? (
+          <BrandStep
+            onBack={() => go("sections")}
+            onNext={() => openPreviewTab(brief.shortlistedStyles && brief.shortlistedStyles.length > 1 ? "compare" : "full")}
+          />
         ) : (
-          <ReviewStep onBack={() => go("layout")} onEdit={() => go("layout")} />
+          <StudioPreviewStep
+            tab={resolvedTab}
+            onTabChange={openPreviewTab}
+            onEditStep={(s) => go(s)}
+          />
         )}
       </main>
     </div>

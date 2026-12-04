@@ -4,12 +4,13 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { useEffect, useState } from "react";
 import type { Data } from "@puckeditor/core";
-import { defaultBrief, inkOn, mix, normalizeHex, type Brief, type Palette } from "./brief";
+import { defaultBrief, inkOn, mix, normalizeHex, type Brief, type Palette, type VisualStyleId } from "./brief";
 import { cloneTemplateForUse, makeCustomTemplate, type SiteTemplate } from "./templates";
+import { buildDefaultStudioHome, projectBriefForStyle, projectPageForStyle, type BlockItem } from "./visual-styles";
 
 export type SitePage = { id: string; name: string; data: Data };
 
-export type Step = "brief" | "layout" | "review";
+export type Step = "palette" | "style" | "sections" | "brand" | "preview" | "layout" | "review";
 
 /** A saved copy of the whole brief and every page, for the version history. */
 export type Snapshot = { id: string; n: number; savedAt: string; label: string; packVersion: number | null; brief: Brief; pages: SitePage[] };
@@ -70,6 +71,10 @@ type State = {
   savedPalettes: Palette[];
   savePalette: (name: string, colors: { bg: string; text: string; accent: string }) => Palette;
   deletePalette: (value: string) => void;
+  toggleShortlistStyle: (id: VisualStyleId) => void;
+  commitVisualStyle: (id: VisualStyleId) => void;
+  ensureStudioPages: () => void;
+  setHomeSections: (updater: (content: BlockItem[]) => BlockItem[]) => void;
 };
 
 const uid = () => Math.random().toString(36).slice(2, 9);
@@ -89,7 +94,7 @@ export const useBuilder = create<State>()(
       brief: defaultBrief,
       pages: [],
       activePageId: "home",
-      step: "brief",
+      step: "palette",
       approvedVersion: null,
       approvedHash: null,
       submittedAt: null,
@@ -143,14 +148,14 @@ export const useBuilder = create<State>()(
       reset: () => {
         // Starting over keeps the history, so the old brief can still be brought back.
         get().saveVersion("Before starting over");
-        set({ brief: defaultBrief, pages: [], activePageId: "home", step: "brief", approvedVersion: null, approvedHash: null, submittedAt: null, focus: null, designerNotes: "" });
+        set({ brief: defaultBrief, pages: [], activePageId: "home", step: "palette", approvedVersion: null, approvedHash: null, submittedAt: null, focus: null, designerNotes: "" });
       },
       setEditorMode: (editorMode) => set({ editorMode }),
       dismissTips: () => set({ tipsSeen: true }),
       setFocus: (focus) => set({ focus }),
       load: (brief, pages, version, notes = "") => {
         get().saveVersion("Before opening a brief file");
-        set({ brief, pages, activePageId: pages[0]?.id ?? "home", step: "brief", approvedVersion: version, approvedHash: fingerprint(brief, pages), submittedAt: null, focus: null, designerNotes: notes });
+        set({ brief, pages, activePageId: pages[0]?.id ?? "home", step: "palette", approvedVersion: version, approvedHash: fingerprint(brief, pages), submittedAt: null, focus: null, designerNotes: notes });
       },
       clearNotes: () => set({ designerNotes: "" }),
       applyTemplate: (tpl, opts) => {
@@ -185,16 +190,79 @@ export const useBuilder = create<State>()(
         return p;
       },
       deletePalette: (value) => set({ savedPalettes: get().savedPalettes.filter((p) => p.value !== value) }),
+      toggleShortlistStyle: (id) => {
+        const curBrief = get().brief;
+        const curList = (curBrief.shortlistedStyles?.length ? curBrief.shortlistedStyles : ["corporate", "editorial"]) as VisualStyleId[];
+        const exists = curList.includes(id);
+        let nextList: VisualStyleId[];
+        if (exists) {
+          nextList = curList.filter((s) => s !== id);
+        } else {
+          if (curList.length >= 3) return;
+          nextList = [...curList, id];
+        }
+        const active = curBrief.visualStyle ?? "corporate";
+        const nextActive = nextList.length
+          ? nextList.includes(active)
+            ? active
+            : nextList[0]
+          : id;
+        set({ brief: { ...curBrief, shortlistedStyles: nextList, visualStyle: nextActive } });
+      },
+      commitVisualStyle: (id) => {
+        const { brief, pages } = get();
+        const curList = (brief.shortlistedStyles ?? []) as VisualStyleId[];
+        const shortlistedStyles = curList.includes(id)
+          ? curList
+          : curList.length < 3
+            ? [...curList, id]
+            : [...curList.slice(0, 2), id];
+        const nextBrief = { ...projectBriefForStyle(brief, id), shortlistedStyles };
+        const basePages = pages.length ? pages : [buildDefaultStudioHome(nextBrief)];
+        const nextPages = basePages.map((p) => projectPageForStyle(p, id, nextBrief, true));
+        set({ brief: nextBrief, pages: nextPages });
+      },
+      ensureStudioPages: () => {
+        const { pages, brief } = get();
+        if (pages.length) return;
+        set({ pages: [buildDefaultStudioHome(brief)], activePageId: "home" });
+      },
+      setHomeSections: (updater) => {
+        const { pages, brief } = get();
+        const basePages = pages.length ? pages : [buildDefaultStudioHome(brief)];
+        const homeIdx = Math.max(
+          0,
+          basePages.findIndex((p) => p.id === "home"),
+        );
+        const home = basePages[homeIdx];
+        const curContent = (home.data.content ?? []) as BlockItem[];
+        const nextContent = updater(curContent);
+        const nextHome: SitePage = { ...home, data: { ...home.data, content: nextContent } as Data };
+        set({
+          pages: basePages.map((p, i) => (i === homeIdx ? nextHome : p)),
+          activePageId: basePages.length ? get().activePageId : "home",
+        });
+      },
     }),
     {
       name: "brief-builder-v1",
       // Briefs saved before a setting existed get that setting's default.
       merge: (saved, current) => {
         const s = (saved ?? {}) as Partial<State>;
-        const brief = { ...defaultBrief, ...(s.brief ?? {}) };
+        const rawStep = (s.step as string | undefined) ?? "palette";
+        const step: Step = rawStep === "brief" ? "palette" : (rawStep as Step);
+        const brief: Brief = {
+          ...defaultBrief,
+          ...(s.brief ?? {}),
+          visualStyle: s.brief?.visualStyle || defaultBrief.visualStyle,
+          shortlistedStyles: s.brief?.shortlistedStyles ?? defaultBrief.shortlistedStyles,
+          headline: s.brief?.headline || defaultBrief.headline,
+          industryPreset: s.brief?.industryPreset || defaultBrief.industryPreset,
+          customSecondary: s.brief?.customSecondary || defaultBrief.customSecondary,
+        };
         // Work started before the first question existed: answer it from the pages already made.
         if (!brief.siteKind && s.pages?.length) brief.siteKind = s.pages.length > 1 ? "basic" : "landing";
-        return { ...current, ...s, brief };
+        return { ...current, ...s, step, brief };
       },
       // Drop the old single "version" counter from earlier saves; the approval fields replace it.
       partialize: ({ brief, pages, activePageId, step, approvedVersion, approvedHash, submittedAt, editorMode, showGuides, previewDevice, tipsSeen, designerNotes, versions, savedTemplates, savedPalettes }) => ({ brief, pages, activePageId, step, approvedVersion, approvedHash, submittedAt, editorMode, showGuides, previewDevice, tipsSeen, designerNotes, versions, savedTemplates, savedPalettes }),

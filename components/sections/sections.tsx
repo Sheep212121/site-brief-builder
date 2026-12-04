@@ -201,8 +201,17 @@ function HeroBackdrop({ on, children }: { on: boolean; children: React.ReactNode
   );
 }
 export function Hero(p: HeroProps) {
-  const { businessType } = useSite();
+  const { businessType, coverPhoto } = useSite();
+  const coverUrl = useAssetUrl(coverPhoto?.id);
   const a = alignText[p.titleAlign ?? "left"];
+  const heroImg = (slot: string, w: number, h: number, className = "") =>
+    coverPhoto && coverUrl ? (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img src={coverUrl} alt={p.imageHint || coverPhoto.name || ""} width={w} height={h} style={{ borderRadius: "var(--r)" }} className={`block h-full w-full bg-[var(--card)] object-cover ${className}`} />
+    ) : (
+      <Photo seed={seed(businessType, slot)} w={w} h={h} className={className} />
+    );
+
   const copy = (big = false) => (
     <div data-stack className={`flex flex-col gap-[var(--g)] ${a}`}>
       <h1 style={{ fontFamily: "var(--f-head)" }} className={`${big ? "text-5xl wide:text-7xl" : "text-4xl wide:text-6xl"} max-w-[16ch] font-semibold leading-[1.05] tracking-tight`}>
@@ -220,7 +229,7 @@ export function Hero(p: HeroProps) {
     return (
       <section data-section="hero" className="relative isolate overflow-hidden" style={{ minHeight: 560 }}>
         <HeroBackdrop on={p.parallax === "on"}>
-          <Photo seed={seed(businessType, "hero-wide")} w={1800} h={1000} className="!rounded-none" />
+          {heroImg("hero-wide", 1800, 1000, "!rounded-none")}
           <div className="absolute inset-0 bg-black/55" />
         </HeroBackdrop>
         <Shell p={{ ...p, background: "inverse" }} className="!bg-transparent">
@@ -231,6 +240,23 @@ export function Hero(p: HeroProps) {
       </section>
     );
   }
+  if (p.variant === "spotlight") {
+    return (
+      <Shell p={p} label="hero">
+        <div style={{ borderRadius: "calc(var(--r) + 6px)", background: "var(--card)" }} className="relative overflow-hidden border border-[var(--line)] p-3 wide:p-5">
+          <div className="relative aspect-[16/10] w-full overflow-hidden wide:aspect-[16/8]">
+            {heroImg("hero-wide", 1600, 900)}
+          </div>
+          <div
+            style={{ background: "var(--c-bg)", color: "var(--c-text)", ["--t" as string]: "var(--c-text)", ["--m" as string]: "var(--c-muted)", ["--btn" as string]: "var(--c-accent)", ["--btn-ink" as string]: "var(--c-accent-ink)", ["--line" as string]: "color-mix(in srgb, var(--c-text) 14%, transparent)", borderRadius: "var(--r)" }}
+            className="relative z-10 -mt-12 mx-2 border border-[var(--line)] p-6 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.28)] wide:absolute wide:bottom-10 wide:left-10 wide:mx-0 wide:mt-0 wide:max-w-[520px] wide:p-8"
+          >
+            {copy()}
+          </div>
+        </div>
+      </Shell>
+    );
+  }
   if (p.variant === "centered" || p.variant === "minimal") {
     return (
       <Shell p={p} label="hero">
@@ -238,7 +264,7 @@ export function Hero(p: HeroProps) {
           {copy(p.variant === "minimal")}
           {p.variant === "centered" ? (
             <div className="aspect-[16/7] w-full">
-              <Photo seed={seed(businessType, "hero")} w={1600} h={700} />
+              {heroImg("hero", 1600, 700)}
             </div>
           ) : null}
         </div>
@@ -246,12 +272,13 @@ export function Hero(p: HeroProps) {
     );
   }
   const imageFirst = p.variant === "split-right";
+  const isContrastPanel = p.background === "accent";
   return (
     <Shell p={p} label="hero">
-      <div className="grid items-center gap-[var(--g2)] wide:grid-cols-2">
-        <div className={imageFirst ? "wide:order-2" : ""}>{copy()}</div>
+      <div className={`grid items-center gap-[var(--g2)] wide:grid-cols-2 ${isContrastPanel ? "wide:gap-0" : ""}`}>
+        <div className={`${imageFirst ? "wide:order-2" : ""} ${isContrastPanel ? "wide:p-6" : ""}`}>{copy()}</div>
         <div className={`aspect-[4/5] max-h-[560px] w-full ${imageFirst ? "wide:order-1" : ""}`}>
-          <Photo seed={seed(businessType, "hero")} w={900} h={1100} />
+          {heroImg("hero", 900, 1100)}
         </div>
       </div>
     </Shell>

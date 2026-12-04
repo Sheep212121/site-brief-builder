@@ -6,9 +6,9 @@ import { useBuilder } from "@/lib/store";
 import { Guides } from "./Guides";
 import { fontVariables } from "@/lib/fonts";
 
-type SiteInfo = { siteName: string; businessType: string; logo: Brief["logo"]; logoHeight: number };
+type SiteInfo = { siteName: string; businessType: string; logo: Brief["logo"]; logoHeight: number; coverPhoto: Brief["coverPhoto"] };
 
-const SiteCtx = createContext<SiteInfo>({ siteName: "Your Brand", businessType: "business", logo: null, logoHeight: 32 });
+const SiteCtx = createContext<SiteInfo>({ siteName: "Your Brand", businessType: "business", logo: null, logoHeight: 32, coverPhoto: null });
 
 export const useSite = () => useContext(SiteCtx);
 
@@ -24,6 +24,7 @@ export function ThemeRoot({ brief, children, guides = false }: { brief: Brief; c
     "--c-text": pal.text,
     "--c-muted": pal.muted,
     "--c-accent": pal.accent,
+    "--c-secondary": pal.secondary,
     "--c-accent-ink": pal.accentInk,
     "--f-head": fonts.headVar,
     "--f-body": fonts.bodyVar,
@@ -41,8 +42,8 @@ export function ThemeRoot({ brief, children, guides = false }: { brief: Brief; c
     minHeight: "100%",
   } as CSSProperties;
   return (
-    <SiteCtx.Provider value={{ siteName: brief.siteName || "Your Brand", businessType: brief.businessType || "business", logo: brief.logo ?? null, logoHeight: brief.logoHeight || 32 }}>
-      <div className={`${fontVariables} site-type site-root relative antialiased`} data-motion={brief.motion || "none"} data-hover={brief.hover || "none"} style={style}>
+    <SiteCtx.Provider value={{ siteName: brief.siteName || "Your Brand", businessType: brief.businessType || "business", logo: brief.logo ?? null, logoHeight: brief.logoHeight || 32, coverPhoto: brief.coverPhoto ?? null }}>
+      <div className={`${fontVariables} site-type site-root relative antialiased`} data-vstyle={brief.visualStyle || "corporate"} data-motion={brief.motion || "none"} data-hover={brief.hover || "none"} style={style}>
         {children}
         {guides && showGuides ? <Guides /> : null}
       </div>

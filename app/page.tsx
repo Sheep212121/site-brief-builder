@@ -83,18 +83,18 @@ export default function Home() {
               Clients design the brief. You get the prompt and the picture.
             </h1>
             <p className="max-w-[44ch] text-lg leading-relaxed text-muted">
-              Clients click through layout, sections, spacing and style. You receive an AI-ready prompt and an image of every page.
+              Explore palettes, shortlist up to three visual styles, compose and drag sections in Canva Free Canvas, then export a design brief, AI prompt, and Elementor JSON.
             </p>
             <div className="flex flex-wrap gap-3">
               <Link href="/build" className={cta}>
-                Start your brief <ArrowRight size={16} weight="bold" />
+                Start in Style Studio <ArrowRight size={16} weight="bold" />
               </Link>
               <a href="#output" className={ghost}>
                 See what you receive
               </a>
             </div>
             <ul className="mt-2 grid gap-2.5 text-[14px] text-muted sm:grid-cols-2">
-              {["No sign-up for clients", "Starter templates & saved presets", "24 sections + Elementor JSON export", "Free and open source"].map((t) => (
+              {["6 visual styles compared side by side", "29 palettes + 24 font pairings", "24 sections + Canva Free Canvas", "Brief, AI Prompt & Elementor JSON"].map((t) => (
                 <li key={t} className="flex items-center gap-2">
                   <CheckCircle size={17} weight="fill" className="shrink-0 text-accent" /> {t}
                 </li>

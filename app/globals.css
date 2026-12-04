@@ -35,14 +35,14 @@
  * Main buttons are ink, not the accent, so the accent never competes with the client's site colours.
  */
 :root {
-  --app-bg: #f5f5f2;
+  --app-bg: #f7f6f1;
   --app-panel: #ffffff;
-  --app-text: #1c1c1a;
-  --app-muted: #66665f;
-  --app-line: #e3e2dd;
-  --accent: #1f6b4f;
+  --app-text: #1c1d1a;
+  --app-muted: #65665e;
+  --app-line: #e6e3da;
+  --accent: #344b37;
   --accent-ink: #ffffff;
-  --primary: #1c1c1a;
+  --primary: #344b37;
   --primary-ink: #ffffff;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -243,4 +243,55 @@ body {
   .site-type [data-marquee-track] { width: auto; }
   .site-type [data-marquee-track] > [aria-hidden] { display: none; }
   .site-type [data-marquee-track] > :first-child { flex-wrap: wrap; justify-content: center; row-gap: 1.5rem; }
+}
+
+/* Editorial Style Studio headings with upright + italic serif contrast. */
+.studio-heading {
+  font-family: var(--font-playfair), Georgia, serif;
+  letter-spacing: -0.025em;
+  line-height: 1.06;
+}
+.studio-heading em {
+  font-style: italic;
+  font-weight: 400;
+  color: var(--studio-brand, var(--accent));
+}
+
+/* Visual direction personality rules inside .site-root */
+.site-root[data-vstyle="corporate"] section[data-section="navbar"] {
+  border-top: 3px solid var(--c-accent);
+}
+.site-root[data-vstyle="minimal"] section[data-section="hero"] h1 {
+  font-weight: 500;
+  letter-spacing: -0.03em;
+}
+.site-root[data-vstyle="bold"] section[data-section="hero"] h1 {
+  letter-spacing: -0.04em;
+  font-weight: 700;
+}
+.site-root[data-vstyle="editorial"] h1,
+.site-root[data-vstyle="editorial"] h2 {
+  font-weight: 400;
+  letter-spacing: -0.025em;
+}
+.site-root[data-vstyle="editorial"] section[data-section]:not([data-section="navbar"]) {
+  border-top: 1px solid var(--line);
+}
+.site-root[data-vstyle="contrast"] section[data-section="navbar"] {
+  border-bottom: 2px solid var(--c-accent);
+}
+.site-root[data-vstyle="spotlight"] .site-card {
+  box-shadow: 0 12px 30px -22px rgba(0, 0, 0, 0.25);
+}
+
+@media print {
+  header,
+  .studio-footer,
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #111111 !important;
+  }
 }

@@ -36,7 +36,9 @@ export const moods: Option[] = [
   { value: "playful", label: "Playful", hint: "Colourful, energetic" },
 ];
 
-export type PaletteCategory = "clean" | "warm" | "dark" | "luxury" | "vibrant" | "saved";
+export type PaletteCategory = "studio" | "clean" | "warm" | "dark" | "luxury" | "vibrant" | "saved";
+
+export type PaletteArtKind = "arcs" | "stripes" | "horizon" | "blocks" | "orbs" | "sun" | "split" | "dots" | "waves";
 
 export type Palette = {
   value: string;
@@ -48,10 +50,13 @@ export type Palette = {
   muted: string;
   accent: string;
   accentInk: string;
+  secondary?: string;
+  art?: PaletteArtKind;
 };
 
 export const paletteCategories: { value: "all" | PaletteCategory; label: string }[] = [
   { value: "all", label: "All" },
+  { value: "studio", label: "Studio" },
   { value: "clean", label: "Clean" },
   { value: "warm", label: "Warm & Earthy" },
   { value: "dark", label: "Dark & Bold" },
@@ -61,6 +66,15 @@ export const paletteCategories: { value: "all" | PaletteCategory; label: string 
 ];
 
 export const palettes: Palette[] = [
+  { value: "olive-grove", label: "Olive grove", category: "studio", bg: "#F8F6F1", surface: "#ECE9E0", text: "#1D241E", muted: "#5A635B", accent: "#344B37", secondary: "#AAB996", accentInk: "#ffffff", art: "arcs" },
+  { value: "french-blue", label: "French blue", category: "studio", bg: "#F7F6F2", surface: "#E8E4D7", text: "#1B2840", muted: "#54637B", accent: "#274B81", secondary: "#8BAECE", accentInk: "#ffffff", art: "stripes" },
+  { value: "terracotta", label: "Terracotta", category: "studio", bg: "#FAF5EE", surface: "#F1DBBF", text: "#2C1D19", muted: "#6B524A", accent: "#984E3E", secondary: "#D89676", accentInk: "#ffffff", art: "horizon" },
+  { value: "black-sesame", label: "Black sesame", category: "studio", bg: "#F5F4F0", surface: "#E0DED3", text: "#1E2222", muted: "#5E6463", accent: "#2D3333", secondary: "#929997", accentInk: "#ffffff", art: "blocks" },
+  { value: "wild-orchid", label: "Wild orchid", category: "studio", bg: "#FAF6F4", surface: "#F2DBCE", text: "#2A1F2D", muted: "#6B5A6E", accent: "#59415E", secondary: "#B493B2", accentInk: "#ffffff", art: "orbs" },
+  { value: "golden-hour", label: "Golden hour", category: "studio", bg: "#FBF8F0", surface: "#F1DFA9", text: "#2E2017", muted: "#6E5A4B", accent: "#6D4834", secondary: "#DAA545", accentInk: "#ffffff", art: "sun" },
+  { value: "cobalt-pop", label: "Cobalt pop", category: "studio", bg: "#FDF9F3", surface: "#FAEEDC", text: "#13204F", muted: "#4F5A82", accent: "#233EA8", secondary: "#CADF4E", accentInk: "#ffffff", art: "split" },
+  { value: "cherry-punch", label: "Cherry punch", category: "studio", bg: "#FCF6F2", surface: "#FADCC7", text: "#2D131C", muted: "#6E4A56", accent: "#942445", secondary: "#F17871", accentInk: "#ffffff", art: "dots" },
+  { value: "pacific", label: "Pacific", category: "studio", bg: "#F7FAF8", surface: "#FFE19D", text: "#0C2B2A", muted: "#466866", accent: "#0C625F", secondary: "#6EC9BD", accentInk: "#ffffff", art: "waves" },
   { value: "mono-cobalt", label: "Mono + Cobalt", category: "clean", bg: "#fafafa", surface: "#f0f0f1", text: "#18181b", muted: "#5f5f68", accent: "#2546d8", accentInk: "#ffffff" },
   { value: "forest", label: "Forest", category: "warm", bg: "#f6f7f4", surface: "#e7ebe3", text: "#17221b", muted: "#55625a", accent: "#2f6b45", accentInk: "#ffffff" },
   { value: "terracotta-slate", label: "Terracotta + Slate", category: "warm", bg: "#f5f6f8", surface: "#e6e9ee", text: "#1c232e", muted: "#5a6474", accent: "#c4532d", accentInk: "#ffffff" },
@@ -212,6 +226,8 @@ export const spacings: Option[] = [
 
 export const spacingPx: Record<string, number> = { compact: 48, comfortable: 80, airy: 128 };
 
+export type VisualStyleId = "corporate" | "minimal" | "bold" | "editorial" | "contrast" | "spotlight";
+
 export type Reference = { url: string; likes: string };
 
 export type Brief = {
@@ -225,6 +241,14 @@ export type Brief = {
   /** Logo height in the navigation bar, in px. */
   logoHeight: number;
   businessType: string;
+  /** Style Studio fields (optional for backwards compatibility). */
+  visualStyle?: VisualStyleId;
+  shortlistedStyles?: VisualStyleId[];
+  headline?: string;
+  coverPhoto?: import("./assets").Attachment | null;
+  customSecondary?: string;
+  industryPreset?: string;
+  customTypography?: boolean;
   description: string;
   audience: string;
   goal: string;
@@ -258,21 +282,28 @@ export type Brief = {
 };
 
 export const defaultBrief: Brief = {
-  siteKind: "",
+  siteKind: "landing",
   sitePages: ["about", "services", "contact"],
-  siteName: "",
+  siteName: "Forma Atelier",
   logo: null,
   logoHeight: 32,
-  businessType: "",
-  description: "",
-  audience: "",
-  goal: "",
-  mood: "minimal",
-  palette: "mono-cobalt",
+  businessType: "property",
+  visualStyle: "corporate",
+  shortlistedStyles: ["corporate", "editorial"],
+  headline: "Space for better living.",
+  coverPhoto: null,
+  customSecondary: "#aab996",
+  industryPreset: "architecture",
+  customTypography: false,
+  description: "Architecture and interiors shaped by light, material and the way you live.",
+  audience: "Homeowners and design-led studios",
+  goal: "leads",
+  mood: "elegant",
+  palette: "olive-grove",
   customAccent: "",
-  customBg: "#ffffff",
-  customText: "#1b1b1f",
-  fonts: "geist",
+  customBg: "#f8f6f1",
+  customText: "#1d241e",
+  fonts: "editorial",
   textSize: "medium",
   radius: "soft",
   radiusCustom: 12,
@@ -297,17 +328,25 @@ export const labelOf = (list: Option[], value: string) => list.find((o) => o.val
 
 export const CUSTOM = "custom";
 
-export function resolvePalette(brief: Brief): Palette {
+export function resolvePalette(brief: Brief): Palette & { secondary: string } {
   const accent = normalizeHex(brief.customAccent);
+  const customSec = normalizeHex(brief.customSecondary);
   if (brief.palette === CUSTOM) {
     // Three colours from the client; the rest are mixed from them so everything still matches.
     const bg = normalizeHex(brief.customBg) ?? "#ffffff";
     const text = normalizeHex(brief.customText) ?? "#1b1b1f";
     const a = accent ?? "#2546d8";
-    return { value: CUSTOM, label: "Your own colours", bg, text, surface: mix(bg, text, 0.06), muted: mix(text, bg, 0.36), accent: a, accentInk: inkOn(a) };
+    const secondary = customSec ?? mix(a, bg, 0.45);
+    return { value: CUSTOM, label: "Your own colours", bg, text, surface: mix(bg, text, 0.06), muted: mix(text, bg, 0.36), accent: a, secondary, accentInk: inkOn(a) };
   }
   const base = palettes.find((p) => p.value === brief.palette) ?? palettes[0];
-  return accent ? { ...base, accent, accentInk: inkOn(accent) } : base;
+  const resolvedAccent = accent ?? base.accent;
+  return {
+    ...base,
+    accent: resolvedAccent,
+    accentInk: accent ? inkOn(accent) : base.accentInk,
+    secondary: base.secondary ?? mix(resolvedAccent, base.bg, 0.45),
+  };
 }
 
 const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));

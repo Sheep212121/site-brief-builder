@@ -53,13 +53,13 @@ function cleanBrief(raw: Record<string, unknown>): Brief {
   const out = { ...defaultBrief } as Record<string, unknown>;
   for (const [k, def] of Object.entries(defaultBrief)) {
     const v = raw[k];
-    if (k === "sitePages") {
+    if (k === "sitePages" || k === "shortlistedStyles") {
       if (Array.isArray(v)) out[k] = v.filter((x) => typeof x === "string");
-    } else if (k === "logo") {
+    } else if (k === "logo" || k === "coverPhoto") {
       continue; // read with the other files below
-    } else if (Array.isArray(def)) {
+    } else if (k === "references") {
       if (Array.isArray(v)) out[k] = v.filter((r) => r && typeof r === "object").map((r) => ({ url: String(r.url ?? ""), likes: String(r.likes ?? "") }));
-    } else if (typeof v === typeof def) out[k] = v;
+    } else if (def !== null && typeof v === typeof def) out[k] = v;
   }
   if (!(out.references as unknown[]).length) out.references = [{ url: "", likes: "" }];
   return out as Brief;

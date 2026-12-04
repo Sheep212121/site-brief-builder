@@ -1,5 +1,6 @@
 import { businessTypes, goals, moods, spacings, textSizes, textScale, labelOf, radiusOf, borderPx, widthPx, gapPx, fontCategories, motions, hovers, resolveFonts, resolvePalette, spacingPx, fontPairs, inkOn, normalizeHex, type Brief } from "./brief";
 import { sectionMeta, variantOf } from "./sections-meta";
+import { industryPresets, styleById, visualStyles } from "./visual-styles";
 import type { SitePage } from "./store";
 import { attachmentsOf, zipPath } from "./assets";
 import { describeLinks } from "./navlinks";
@@ -289,11 +290,17 @@ export function buildPrompt(brief: Brief, pages: SitePage[], target: PromptTarge
       ? `\n# WordPress Elementor Setup (Site Settings & Containers)\n- Enable Flexbox Containers (Elementor -> Settings -> Features -> Flexbox Container: Active).\n- Site Settings -> Layout: Content Width ${widthPx[brief.width] ?? 1120}px (Boxed), Container Padding 24px left/right, Gaps ${gapPx[brief.gap] ?? 24}px.\n- Global Colors: Primary/Text ${pal.text}, Secondary/Muted ${pal.muted}, Accent ${pal.accent} (button text ${pal.accentInk}), Background ${pal.bg}, Surface ${pal.surface}.\n- Global Fonts: Headings "${fonts.heading}", Body "${fonts.body}" (base ${Math.round(16 * (textScale[brief.textSize] ?? 1))}px).\n- Global Buttons: border-radius ${brief.buttonShape === "pill" ? "999px" : brief.buttonShape === "square" ? "0px" : `${Math.round(radiusOf(brief) * 0.75)}px`}.\n- Build every top-level section as a Boxed Flexbox Container (${widthPx[brief.width] ?? 1120}px) using core Elementor widgets (Heading, Text Editor, Button, Image, Icon Box, Counter, Accordion, Testimonial, Divider, Spacer, Video, Google Maps). Use Responsive -> Hide On Desktop/Tablet/Mobile where sections specify screen visibility, and Motion Effects -> Entrance Animation where animation is set.\n`
       : "";
 
+  const styleSpec = styleById(brief.visualStyle);
+  const shortlistedNames = (brief.shortlistedStyles ?? [])
+    .map((id) => visualStyles.find((s) => s.id === id)?.label ?? id)
+    .filter(Boolean);
+
   return `${intro}
 
 # Project
 - Site name: ${brief.siteName || "(not given)"}
 - Logo: ${brief.logo ? `the client's logo file ${zipPath(brief.logo)}. Use it in the navigation bar at about ${brief.logoHeight || 32}px tall and in the footer; do not redraw it${brief.logo.type === "image/gif" ? ". It is an animated GIF; keep the animation" : ""}` : "no logo file. Set the site name as a simple wordmark in the heading font"}.
+- Homepage headline: ${brief.headline || "(from Hero section below)"}
 - Business type: ${labelOf(businessTypes, brief.businessType)}
 - What they do: ${brief.description || "(not given)"}
 - Target audience: ${brief.audience || "(not given)"}
@@ -301,8 +308,9 @@ export function buildPrompt(brief: Brief, pages: SitePage[], target: PromptTarge
 - Main goal of the site: ${labelOf(goals, brief.goal)}. Every page should guide visitors toward this.
 
 # Visual style
+- Visual direction: ${styleSpec.label} (${styleSpec.describe})${shortlistedNames.length > 1 ? `\n- Other shortlisted styles compared: ${shortlistedNames.join(", ")}` : ""}
 - Mood: ${labelOf(moods, brief.mood)}
-- Colours${brief.palette === "custom" ? " (the client's own three colours; surface and secondary text are mixed from them)" : ""}: background ${pal.bg}, soft surface ${pal.surface}, text ${pal.text}, secondary text ${pal.muted}, accent ${pal.accent} (text on accent ${pal.accentInk}). Use the accent sparingly for buttons, links and highlights.
+- Colours${brief.palette === "custom" ? " (the client's own colours; surface and secondary text are mixed from them)" : ""}: background ${pal.bg}, soft surface ${pal.surface}, secondary ${pal.secondary}, text ${pal.text}, muted text ${pal.muted}, accent ${pal.accent} (text on accent ${pal.accentInk}). Use the accent sparingly for buttons, links and highlights.
 - Fonts: headings in ${fonts.heading}, body text in ${fonts.body}.
 - Text size: ${labelOf(textSizes, brief.textSize || "medium")} (body text about ${Math.round(16 * (textScale[brief.textSize] ?? 1))}px; scale headings to match).
 - Font style: ${labelOf(fontCategories, fonts.category)}.
@@ -349,4 +357,41 @@ export function buildSpec(brief: Brief, pages: SitePage[], version: number) {
       }),
     })),
   };
+}
+
+/** Crisp 10-line Style Studio brief summary for `website-design-brief.txt` and Copy brief. */
+export function buildPlainDesignBrief(brief: Brief, pages: SitePage[]): string {
+  const pal = resolvePalette(brief);
+  const fonts = resolveFonts(brief);
+  const spec = styleById(brief.visualStyle);
+  const preset = industryPresets.find((i) => i.id === brief.industryPreset);
+  const home = pages.find((p) => p.id === "home") ?? pages[0];
+  const blocks = (home?.data.content ?? []) as { type: string; props: Record<string, unknown> }[];
+  const filtered = blocks.filter((b) => b.type !== "Navbar" && b.type !== "Footer");
+
+  const orderList = filtered.map((b) => sectionMeta[b.type]?.label ?? b.type).join(", ");
+  const layoutList = filtered
+    .map((b) => {
+      const label = sectionMeta[b.type]?.label ?? b.type;
+      const vLabel = variantOf(b.type, str(b.props.variant))?.label ?? (str(b.props.variant) || "Default");
+      return `${label}: ${vLabel}`;
+    })
+    .join("; ");
+  const others = (brief.shortlistedStyles ?? [])
+    .filter((id) => id !== spec.id)
+    .map((id) => styleById(id).label)
+    .join(", ");
+
+  return [
+    `Company: ${brief.siteName || "Forma Atelier"}`,
+    `Industry: ${preset?.label ?? labelOf(businessTypes, brief.businessType)}`,
+    `Final style: ${spec.label} (${spec.describe})`,
+    `Headline: ${brief.headline || "Space for better living."}`,
+    `Palette: ${pal.label} — Primary ${pal.accent}, Secondary ${pal.secondary}, Background ${pal.bg}`,
+    `Typeface: ${brief.customTypography ? `${fonts.heading} + ${fonts.body}` : `Template default (${fonts.heading})`}`,
+    `Section order: ${orderList || "Introduction, Contact"}`,
+    `Section layouts: ${layoutList || "Default"}`,
+    `Animation: ${labelOf(motions, brief.motion || "none")}`,
+    `Other shortlisted styles: ${others || "None"}`,
+  ].join("\n");
 }

@@ -356,6 +356,29 @@ export function buildElementorTemplate(brief: Brief, page: SitePage): ElementorT
           containerExtra.min_height = { unit: "px", size: 560 };
           containerExtra.flex_justify_content = "center";
           children = [copy];
+        } else if (p.variant === "spotlight") {
+          const img = imageW(`${biz}-hero-wide`, 1600, 900, lk, str(p.imageHint), fileNote);
+          const spotlightCard = cardBox(
+            { ...lk, card: lk.sbg },
+            [
+              headingW(p.heading, lk, "h1", 44, align),
+              ...(str(p.subheading) ? [textW(p.subheading, lk, align)] : []),
+              ...(btns.length ? [rowBox(12, btns, { flex_wrap: "wrap" })] : []),
+            ],
+            {
+              width: { unit: "%", size: 58 },
+              _margin: { unit: "px", top: "-80", right: "0", bottom: "0", left: "32", isLinked: false },
+              _z_index: 2,
+            },
+          );
+          children = [
+            colBox(0, [img, spotlightCard], {
+              background_background: "classic",
+              background_color: lk.card,
+              border_radius: { unit: "px", top: String(lk.radius + 6), right: String(lk.radius + 6), bottom: String(lk.radius + 6), left: String(lk.radius + 6), isLinked: true },
+              padding: { unit: "px", top: "20", right: "20", bottom: "28", left: "20", isLinked: false },
+            }),
+          ];
         } else if (p.variant === "minimal") {
           children = [copy];
         } else if (p.variant === "centered") {

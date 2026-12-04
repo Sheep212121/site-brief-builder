@@ -111,6 +111,7 @@ Tick each line. "Expect" is what a pass looks like.
 | Granular styling controls | Inline **Bold** (`**words**`), 4-sided section padding (T/B/L/R), per-section text colour, font category, weight, `px` sizes, corner radius, and per-element style controls | Done |
 | Free canvas (Canva + Figma) | `Free canvas` mode with direct drag-anywhere, 7 resize handles, magnetic snap lines, layer Z-index controls, phone stacking, and Elementor absolute export | Done |
 | Public hosting (GitHub Pages) | Static export (`STATIC_EXPORT=1`) + `.github/workflows/deploy.yml` auto-deploys `main` to `https://sheep212121.github.io/site-brief-builder/` | Done |
+| Style Studio visual workflow | 5-step wizard (`Palette`, 6 comparable `Styles` w/ 3-cap, 18-section `Library` & live comparison modal, `Brand` industry/24-font presets & cover photo, side-by-side `Compare` / `Full page` / `Canva` / `Design brief`) | Done |
 
 ## Conclusion
 
@@ -134,6 +135,7 @@ Tick each line. "Expect" is what a pass looks like.
 - Colors & Font Libraries + granular styling: verified 20 palettes across categories, saving/applying/deleting `"Agency Teal"`, 24 font pairings with category tabs and search (`Playfair`, `Fraunces`, `Poppins`), inline **Bold** (`<strong data-mark="b">`), 4-sided padding (`96/96/48/48`), per-section text colour/font weight/px sizes/radius, per-element styles, and matching Elementor JSON output (`pulseboard-home-elementor.json`).
 - Nested text marks: verified **Bold + Highlight + Underline** (`__==**...**==__`) stack and toggle cleanly without duplicate markers and render nested `<span data-mark="ul"><mark data-mark="hl"><strong data-mark="b">` in preview and Elementor JSON.
 - Free canvas (Canva + Figma): verified **New free canvas**, live drag (`X/Y%`), 7-handle corner/edge resize (`W%` and `px` height), `Bring forward` / `Send backward` (`zIndex`), exact drop coordinates from the bar, clean vertical stacking on Phone (`390px`), prompt coordinates, and Elementor `_position: "absolute"` JSON (`daniel-lim-home-elementor.json`).
+- Style Studio 5-step flow: verified `Palette` (29 palettes + `Terracotta` + custom `#274b81` modal), `Style` (6 live style thumbnails + max-3 shortlist cap on `Corporate`, `Editorial`, `Spotlight`), `Sections` (category filter 18→4, layout comparison modal switching `Services` to `Heading + list`, reordering, `Add Free Canvas (Canva)`), `Brand` (switching Industry to `Beauty & wellness` / `Bloom Ritual` + 24-font pairing browser filtering `Serif` → `Cormorant Garamond`), `Studio Preview` (`Compare styles`, `Full page`, `Customize (Canva)` dragging `[data-free-el]` to `13.1% / 22.7%`, `Your design brief` `Copy brief` + AI prompt General/Elementor + `bloom-ritual-home-elementor.json` 58,604 bytes).
 - Type check, lint, normal production build, and GitHub Pages static export build (`STATIC_EXPORT=1`) pass with no errors.
 
 **Not checked in automated browser tool**

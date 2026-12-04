@@ -66,6 +66,7 @@ export const sectionMeta: Record<string, SectionMeta> = {
       { value: "split-right", label: "Text right", describe: "two columns, a tall image on the left and text on the right", thumb: [[6, 10, 38, 80, "i"], [54, 22, 40, 14, "h"], [54, 42, 34, 8, "t"], [54, 58, 16, 12, "b"]] },
       { value: "centered", label: "Centred + image", describe: "text block on top with a wide image underneath", thumb: [[20, 8, 60, 12, "h"], [28, 24, 44, 6, "t"], [40, 34, 20, 9, "b"], [8, 50, 84, 44, "i"]] },
       { value: "fullbleed", label: "Full image", describe: "full-width background photo with a dark overlay and white text on top", thumb: [[0, 0, 100, 100, "i"], [10, 30, 50, 14, "c"], [10, 50, 36, 8, "c"], [10, 64, 18, 10, "b"]] },
+      { value: "spotlight", label: "Framed spotlight", describe: "framed full-width photograph with an overlapping rounded content card", thumb: [[4, 6, 92, 88, "i"], [10, 24, 48, 56, "c"], [16, 34, 34, 12, "h"], [16, 52, 30, 8, "t"], [16, 66, 18, 10, "b"]] },
       { value: "minimal", label: "Big text only", describe: "very large headline with no image, typography-led", thumb: [[8, 22, 76, 20, "h"], [8, 50, 50, 8, "t"], [8, 66, 18, 12, "b"]] },
     ],
   },
