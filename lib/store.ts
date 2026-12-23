@@ -7,10 +7,11 @@ import type { Data } from "@puckeditor/core";
 import { defaultBrief, inkOn, mix, normalizeHex, type Brief, type Palette, type VisualStyleId } from "./brief";
 import { cloneTemplateForUse, makeCustomTemplate, type SiteTemplate } from "./templates";
 import { buildDefaultStudioHome, projectBriefForStyle, projectPageForStyle, type BlockItem } from "./visual-styles";
+import { syncMenus } from "./structure";
 
 export type SitePage = { id: string; name: string; data: Data };
 
-export type Step = "palette" | "style" | "sections" | "brand" | "preview" | "layout" | "review";
+export type Step = "start" | "structure" | "template" | "animate" | "features" | "confirm" | "palette" | "style" | "sections" | "brand" | "preview" | "layout" | "review" | "business" | "look";
 
 /** A saved copy of the whole brief and every page, for the version history. */
 export type Snapshot = { id: string; n: number; savedAt: string; label: string; packVersion: number | null; brief: Brief; pages: SitePage[] };
@@ -44,6 +45,8 @@ type State = {
   setBrief: (patch: Partial<Brief>) => void;
   setStep: (s: Step) => void;
   setPageData: (id: string, data: Data) => void;
+  /** Replaces all pages at once (after the client changes their structure); keeps a copy in History. */
+  setSite: (pages: SitePage[]) => void;
   addPage: (name: string, data: Data) => void;
   renamePage: (id: string, name: string) => void;
   removePage: (id: string) => void;
@@ -94,7 +97,7 @@ export const useBuilder = create<State>()(
       brief: defaultBrief,
       pages: [],
       activePageId: "home",
-      step: "palette",
+      step: "business",
       approvedVersion: null,
       approvedHash: null,
       submittedAt: null,
@@ -133,35 +136,41 @@ export const useBuilder = create<State>()(
       setBrief: (patch) => set({ brief: { ...get().brief, ...patch } }),
       setStep: (step) => set({ step }),
       setPageData: (id, data) => set({ pages: get().pages.map((p) => (p.id === id ? { ...p, data } : p)) }),
-      addPage: (name, data) => {
-        const id = get().pages.length ? uid() : "home";
-        set({ pages: [...get().pages, { id, name, data }], activePageId: id });
+      setSite: (pages) => {
+        get().saveVersion("Before changing pages");
+        const active = get().activePageId;
+        set({ pages, activePageId: pages.some((p) => p.id === active) ? active : (pages[0]?.id ?? "home") });
       },
-      renamePage: (id, name) => set({ pages: get().pages.map((p) => (p.id === id ? { ...p, name } : p)) }),
+      addPage: (name, data) => {
+        const before = get().pages;
+        const id = before.length ? uid() : "home";
+        set({ pages: syncMenus(before, [...before, { id, name, data }]), activePageId: id });
+      },
+      renamePage: (id, name) => set({ pages: syncMenus(get().pages, get().pages.map((p) => (p.id === id ? { ...p, name } : p))) }),
       removePage: (id) => {
         const pages = get().pages.filter((p) => p.id !== id);
         if (!pages.length) return;
-        set({ pages, activePageId: get().activePageId === id ? pages[0].id : get().activePageId });
+        set({ pages: syncMenus(get().pages, pages), activePageId: get().activePageId === id ? pages[0].id : get().activePageId });
       },
       setActivePage: (activePageId) => set({ activePageId }),
       markSubmitted: (version) => set({ submittedAt: new Date().toISOString(), approvedVersion: version, approvedHash: fingerprint(get().brief, get().pages) }),
       reset: () => {
         // Starting over keeps the history, so the old brief can still be brought back.
         get().saveVersion("Before starting over");
-        set({ brief: defaultBrief, pages: [], activePageId: "home", step: "palette", approvedVersion: null, approvedHash: null, submittedAt: null, focus: null, designerNotes: "" });
+        set({ brief: defaultBrief, pages: [], activePageId: "home", step: "business", approvedVersion: null, approvedHash: null, submittedAt: null, focus: null, designerNotes: "" });
       },
       setEditorMode: (editorMode) => set({ editorMode }),
       dismissTips: () => set({ tipsSeen: true }),
       setFocus: (focus) => set({ focus }),
       load: (brief, pages, version, notes = "") => {
         get().saveVersion("Before opening a brief file");
-        set({ brief, pages, activePageId: pages[0]?.id ?? "home", step: "palette", approvedVersion: version, approvedHash: fingerprint(brief, pages), submittedAt: null, focus: null, designerNotes: notes });
+        set({ brief, pages, activePageId: pages[0]?.id ?? "home", step: pages.length ? "look" : "business", approvedVersion: version, approvedHash: fingerprint(brief, pages), submittedAt: null, focus: null, designerNotes: notes });
       },
       clearNotes: () => set({ designerNotes: "" }),
       applyTemplate: (tpl, opts) => {
         get().saveVersion(`Before applying template: ${tpl.name}`);
         const { brief, pages } = cloneTemplateForUse(tpl, get().brief, !!opts?.keepIdentity);
-        set({ brief, pages, activePageId: pages[0]?.id ?? "home", step: "layout", focus: null, designerNotes: "" });
+        set({ brief, pages, activePageId: pages[0]?.id ?? "home", step: "look", focus: null, designerNotes: "" });
       },
       saveAsTemplate: (name, summary = "") => {
         const { brief, pages, savedTemplates } = get();
@@ -249,8 +258,12 @@ export const useBuilder = create<State>()(
       // Briefs saved before a setting existed get that setting's default.
       merge: (saved, current) => {
         const s = (saved ?? {}) as Partial<State>;
-        const rawStep = (s.step as string | undefined) ?? "palette";
-        const step: Step = rawStep === "brief" ? "palette" : (rawStep as Step);
+        // The four client steps, plus the company details that finish the last one. Older saved steps (layout, features,
+        // animation...) land on "Your look"; without any pages the client starts at the first question.
+        const rawStep = (s.step as string | undefined) ?? "";
+        const clientSteps = ["business", "structure", "look", "review", "confirm"];
+        const known = clientSteps.includes(rawStep) ? (rawStep as Step) : "look";
+        const step: Step = s.pages?.length || (known === "structure" && s.brief?.chose?.business) ? known : "business";
         const brief: Brief = {
           ...defaultBrief,
           ...(s.brief ?? {}),

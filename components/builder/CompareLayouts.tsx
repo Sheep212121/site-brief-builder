@@ -77,7 +77,7 @@ export function CompareLayouts({ block, onPick }: { block: Block; onPick: (varia
                         </Btn>
                       </div>
                       <button type="button" onClick={() => pick(v.value)} aria-label={`Use the ${v.label} layout`} className="block max-h-[420px] overflow-hidden text-left">
-                        <PageFrame page={pageFor(v.value)} width={1280} />
+                        <PageFrame page={pageFor(v.value)} width={1280} animated />
                       </button>
                     </li>
                   );

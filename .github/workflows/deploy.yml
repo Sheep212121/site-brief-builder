@@ -25,6 +25,13 @@ jobs:
           cache: npm
       - run: npm ci
       - run: STATIC_EXPORT=1 NEXT_PUBLIC_BASE_PATH=/site-brief-builder npm run build
+        env:
+          # Where client orders go. Set these under Settings → Secrets and variables → Actions → Variables.
+          # The build stops if all of them are empty.
+          NEXT_PUBLIC_DESIGNER_EMAIL: ${{ vars.DESIGNER_EMAIL }}
+          NEXT_PUBLIC_DESIGNER_WHATSAPP: ${{ vars.DESIGNER_WHATSAPP }}
+          NEXT_PUBLIC_LEAD_WEBHOOK_URL: ${{ vars.LEAD_WEBHOOK_URL }}
+          NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

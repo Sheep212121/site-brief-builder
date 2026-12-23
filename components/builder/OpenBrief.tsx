@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { FolderOpen, WarningCircle } from "@phosphor-icons/react";
 import { readBrief, type Opened } from "@/lib/import";
+import { readDeck, deckToSpecMapped, guessMapping, TARGETS, type Deck, type TargetKind } from "@/lib/deck";
 import { putBlob } from "@/lib/assets";
 import type JSZipType from "jszip";
 import { useBuilder } from "@/lib/store";
@@ -28,13 +29,24 @@ export function OpenBrief({ compact = false }: { compact?: boolean }) {
   const [zip, setZip] = useState<JSZipType | undefined>();
   const [opening, setOpening] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [deck, setDeck] = useState<{ deck: Deck; name: string } | null>(null);
+  const [map, setMap] = useState<Record<TargetKind, number[]> | null>(null);
   const hasWork = useBuilder((s) => s.pages.length > 0 || !!s.brief.siteName);
 
   const pick = async (file: File | undefined) => {
     if (!file) return;
     setOpened(null);
     setError(null);
+    setDeck(null);
     try {
+      if (/\.(pptx|pdf)$/i.test(file.name)) {
+        const d = await readDeck(file);
+        setDeck({ deck: d, name: file.name });
+        setMap(guessMapping(d));
+        dialog.current?.showModal();
+        if (input.current) input.current.value = "";
+        return;
+      }
       const picked = await readPicked(file);
       setZip(picked.zip);
       setOpened(readBrief(picked.text, picked.zip ? new Set(Object.keys(picked.zip.files)) : undefined));
@@ -43,6 +55,14 @@ export function OpenBrief({ compact = false }: { compact?: boolean }) {
     }
     dialog.current?.showModal();
     if (input.current) input.current.value = "";
+  };
+
+  const toggle = (k: TargetKind, i: number) => setMap((m) => (m ? { ...m, [k]: m[k].includes(i) ? m[k].filter((x) => x !== i) : [...m[k], i].sort((a, b) => a - b) } : m));
+  const continueDeck = () => {
+    if (!deck || !map) return;
+    setOpened(readBrief(JSON.stringify(deckToSpecMapped(deck.deck, deck.name, map))));
+    setZip(undefined);
+    setDeck(null);
   };
 
   const confirm = async () => {
@@ -61,21 +81,21 @@ export function OpenBrief({ compact = false }: { compact?: boolean }) {
 
   return (
     <>
-      <input ref={input} type="file" accept=".json,.zip,application/json,application/zip" className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
+      <input ref={input} type="file" accept=".json,.zip,.pptx,.pdf,application/json,application/zip,application/pdf" className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
       <button
         type="button"
         onClick={() => input.current?.click()}
-        title="Continue from a brief.json or brief pack zip"
+        title="Continue from a brief.json or pack zip, or start from a company deck (.pptx or .pdf)"
         className="flex h-9 shrink-0 items-center gap-1.5 rounded-lg px-3 text-[13px] text-muted transition-colors hover:text-ink"
       >
         <FolderOpen size={16} />
-        <span className={compact ? "hidden md:inline" : ""}>Open a brief</span>
+        <span className={compact ? "hidden md:inline" : ""}>Open a brief or deck</span>
       </button>
 
       <dialog
         ref={dialog}
         onClick={(e) => e.target === dialog.current && dialog.current?.close()}
-        className="m-auto w-[min(440px,calc(100%-2rem))] rounded-2xl border border-line bg-panel p-0 text-ink shadow-[0_30px_80px_-30px_rgba(0,0,0,0.45)] backdrop:bg-black/30"
+        className={(deck ? "w-[min(760px,calc(100%-2rem))] " : "w-[min(440px,calc(100%-2rem))] ") + "m-auto rounded-lg border border-line bg-panel p-0 text-ink shadow-[0_30px_80px_-30px_rgba(21,24,29,0.25)] backdrop:bg-ink/30"}
       >
         <div className="p-6">
           {error ? (
@@ -85,6 +105,25 @@ export function OpenBrief({ compact = false }: { compact?: boolean }) {
               </div>
               <p className="mt-2 text-sm leading-relaxed text-muted">{error}</p>
             </>
+          ) : deck && map ? (
+            <>
+              <h2 className="text-base font-semibold">Which slides go on which page?</h2>
+              <p className="mt-1 text-sm text-muted">We guessed from the slide titles. Tick the slides for each page; a page with no slide is left out.</p>
+              <div className="mt-3 max-h-[55vh] space-y-3 overflow-auto pr-1">
+                {TARGETS.map((t) => (
+                  <div key={t.kind}>
+                    <div className="text-[13px] font-medium">{t.name}</div>
+                    <div className="mt-1 flex flex-wrap gap-1">
+                      {deck.deck.slides.map((s, i) => (
+                        <button key={i} type="button" onClick={() => toggle(t.kind, i)} title={s.title} className={"max-w-[11rem] truncate rounded-md border px-2 py-0.5 text-[12px] " + (map[t.kind].includes(i) ? "border-[var(--studio-brand)] bg-canvas text-ink" : "border-line text-muted")}>
+                          {i + 1}. {s.title || "Untitled"}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
           ) : opened ? (
             <>
               <h2 className="text-base font-semibold">Open “{opened.brief.siteName || "Untitled"}”?</h2>
@@ -93,7 +132,7 @@ export function OpenBrief({ compact = false }: { compact?: boolean }) {
                 {hasWork ? " This replaces the brief and pages on this device." : ""} Your next change becomes version {opened.version + 1}.
               </p>
               {opened.notes ? (
-                <div className="mt-4 rounded-xl border border-line bg-canvas p-3">
+                <div className="mt-4 rounded-lg border border-line bg-canvas p-3">
                   <div className="text-[12px] font-medium text-muted">Note from the designer</div>
                   <p className="mt-1 whitespace-pre-line text-sm">{opened.notes}</p>
                 </div>
@@ -112,7 +151,12 @@ export function OpenBrief({ compact = false }: { compact?: boolean }) {
           <Btn variant="ghost" size="sm" onClick={() => dialog.current?.close()}>
             {error ? "Close" : "Cancel"}
           </Btn>
-          {opened && !error ? (
+          {deck && !error ? (
+            <Btn size="sm" onClick={continueDeck} autoFocus>
+              Continue
+            </Btn>
+          ) : null}
+          {opened && !error && !deck ? (
             <Btn size="sm" onClick={confirm} autoFocus disabled={opening}>
               {opening ? "Opening…" : "Open brief"}
             </Btn>

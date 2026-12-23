@@ -2,15 +2,21 @@
 
 import { Render } from "@puckeditor/core";
 import { useEffect, useRef, useState } from "react";
+// Keep this first: the store, the templates and puck-config import each other, and a page that reaches
+// puck-config before the store (the home page does) crashes on load.
+import "@/lib/store";
 import { BriefOverride, GuidesAllowed, config } from "@/lib/puck-config";
 import type { Brief } from "@/lib/brief";
 import type { SitePage } from "@/lib/store";
 
 /** Renders a page at its real width, scaled down to fit the column. */
-export function PageFrame({ page, width, frameRef, brief, guides = false }: { page: SitePage; width: number; frameRef?: (el: HTMLDivElement | null) => void; brief?: Brief; guides?: boolean }) {
+/** `animated`: shrink with CSS zoom instead of a transform, so scroll animations see where
+ *  sections really are on screen (a transform hides that, and lower sections never appear). */
+export function PageFrame({ page, width, frameRef, brief, guides = false, animated = false }: { page: SitePage; width: number; frameRef?: (el: HTMLDivElement | null) => void; brief?: Brief; guides?: boolean; animated?: boolean }) {
   const outer = useRef<HTMLDivElement>(null);
   const inner = useRef<HTMLDivElement>(null);
-  const [scale, setScale] = useState(1);
+  // 0 until measured, so the page never flashes at full size first.
+  const [scale, setScale] = useState(0);
   const [height, setHeight] = useState(800);
 
   useEffect(() => {
@@ -28,8 +34,10 @@ export function PageFrame({ page, width, frameRef, brief, guides = false }: { pa
   }, [width]);
 
   return (
-    <div ref={outer} className="w-full overflow-hidden" style={{ height }}>
-      <div style={{ width, transform: `scale(${scale})`, transformOrigin: "top left" }} className={width < 600 ? "mx-auto" : ""}>
+    // overflow: clip (not hidden) so this box is not a scroll container: the scroll animations
+    // must follow the box the client actually scrolls, or lower sections never appear.
+    <div ref={outer} className="w-full overflow-clip" style={{ height }}>
+      <div style={animated ? { width, zoom: scale || 1, visibility: scale ? undefined : "hidden" } : { width, transform: `scale(${scale})`, transformOrigin: "top left" }} className={width < 600 ? "mx-auto" : ""}>
         <div
           ref={(el) => {
             inner.current = el;

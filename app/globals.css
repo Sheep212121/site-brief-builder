@@ -1,13 +1,7 @@
 @import "tailwindcss";
 
-/* Dark mode follows the OS, except inside .light-scope (the Puck editor, whose own UI is always light). */
-@custom-variant dark {
-  @media (prefers-color-scheme: dark) {
-    &:where(:not(.light-scope, .light-scope *)) {
-      @slot;
-    }
-  }
-}
+/* The studio is light on every device. dark: classes left in older components never apply. */
+@custom-variant dark (&:where(.never-dark, .never-dark *));
 
 /*
  * The client's site sizes itself by the width of the preview it sits in, not the browser window,
@@ -31,47 +25,34 @@
 
 /*
  * App chrome tokens (the client's site preview has its own tokens, see ThemeRoot).
- * Paper and ink, plus one quiet green used only for "selected" and "done".
- * Main buttons are ink, not the accent, so the accent never competes with the client's site colours.
+ * Cool off-white, near-black text and one blue, used for main buttons and for whatever is picked.
+ * Corners are 8px everywhere (rounded-lg); only radio marks and colour swatches are round.
  */
-:root {
-  --app-bg: #f7f6f1;
-  --app-panel: #ffffff;
-  --app-text: #1c1d1a;
-  --app-muted: #65665e;
-  --app-line: #e6e3da;
-  --accent: #344b37;
-  --accent-ink: #ffffff;
-  --primary: #344b37;
-  --primary-ink: #ffffff;
-  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --app-bg: #121211;
-    --app-panel: #1a1a18;
-    --app-text: #ecebe6;
-    --app-muted: #a3a29a;
-    --app-line: #2d2d2a;
-    --accent: #5fb38e;
-    --accent-ink: #0e1a14;
-    --primary: #ecebe6;
-    --primary-ink: #121211;
-  }
-}
-
+:root,
 .light-scope {
-  --app-bg: #f5f5f2;
+  --app-bg: #f5f7f9;
   --app-panel: #ffffff;
-  --app-text: #1c1c1a;
-  --app-muted: #66665f;
-  --app-line: #e3e2dd;
-  --accent: #1f6b4f;
+  --app-text: #15181d;
+  --app-muted: #565d68;
+  --app-line: #dce0e6;
+  --accent: #1450b4;
   --accent-ink: #ffffff;
-  --primary: #1c1c1a;
+  --primary: #1450b4;
   --primary-ink: #ffffff;
+  --studio-brand: var(--accent);
+  --studio-brand-ink: var(--accent-ink);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   color-scheme: light;
+}
+
+/* The paid looks on the Animation step: always a dark, cinematic card, in light and dark mode. */
+.premium-scope {
+  --app-bg: #0d0c0a;
+  --app-panel: #171613;
+  --app-text: #f4f1e8;
+  --app-muted: #aaa697;
+  --app-line: #34312a;
+  color-scheme: dark;
 }
 
 @theme inline {
@@ -95,6 +76,22 @@ body {
 body {
   background: var(--app-bg);
   color: var(--app-text);
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+input,
+textarea,
+[contenteditable="true"],
+[data-allow-copy] {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+
+img {
+  -webkit-user-drag: none;
 }
 
 ::selection {
@@ -164,37 +161,140 @@ body {
 @keyframes site-fade { from { opacity: 0; } }
 @keyframes site-rise { from { opacity: 0; transform: translateY(28px); } }
 @keyframes site-zoom { from { opacity: 0; transform: scale(0.96); } }
+@keyframes site-slide { from { opacity: 0; transform: translateX(-40px); } }
+@keyframes site-blur { from { opacity: 0; filter: blur(12px); transform: translateY(12px); } }
+@keyframes site-slide-right { from { opacity: 0; transform: translateX(40px); } }
+@keyframes site-drop { from { opacity: 0; transform: translateY(-28px); } }
+@keyframes site-pop { 0% { opacity: 0; transform: scale(0.82); } 70% { opacity: 1; transform: scale(1.03); } 100% { transform: scale(1); } }
+@keyframes site-flip { from { opacity: 0; transform: perspective(800px) rotateX(28deg) translateY(16px); } }
+@keyframes site-wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes site-tilt { from { opacity: 0; transform: rotate(-4deg) translateY(24px); transform-origin: left bottom; } }
+@keyframes site-word-up { from { opacity: 0; transform: translateY(45%); } }
+/* Each choice names its keyframes. A section's own choice (data-smotion) sits closer than the site's (data-motion), so it wins. */
+.site-type[data-motion="fade"], .site-type [data-smotion="fade"] { --site-anim: site-fade; }
+.site-type[data-motion="rise"], .site-type[data-motion="stagger"], .site-type [data-smotion="rise"], .site-type [data-smotion="stagger"] { --site-anim: site-rise; }
+.site-type[data-motion="zoom"], .site-type [data-smotion="zoom"] { --site-anim: site-zoom; }
+.site-type[data-motion="slide"], .site-type [data-smotion="slide"] { --site-anim: site-slide; }
+.site-type[data-motion="blur"], .site-type [data-smotion="blur"] { --site-anim: site-blur; }
+.site-type[data-motion="slideRight"], .site-type [data-smotion="slideRight"] { --site-anim: site-slide-right; }
+.site-type[data-motion="drop"], .site-type [data-smotion="drop"] { --site-anim: site-drop; }
+.site-type[data-motion="pop"], .site-type [data-smotion="pop"] { --site-anim: site-pop; }
+.site-type[data-motion="flip"], .site-type [data-smotion="flip"] { --site-anim: site-flip; }
+.site-type[data-motion="wipe"], .site-type [data-smotion="wipe"] { --site-anim: site-wipe; }
+.site-type[data-motion="tilt"], .site-type [data-smotion="tilt"] { --site-anim: site-tilt; }
+.site-type[data-motion="none"], .site-type [data-smotion="none"] { --site-anim: none; }
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
-    .site-type[data-motion="fade"] [data-col] > *,
-    .site-type[data-motion="rise"] [data-col] > *,
-    .site-type[data-motion="zoom"] [data-col] > * {
-      animation: site-fade linear both;
+    .site-type [data-col] > * {
+      animation-name: var(--site-anim, none);
+      animation-timing-function: linear;
+      animation-fill-mode: both;
       animation-timeline: view();
       animation-range: entry 0% entry 60%;
     }
-    .site-type[data-motion="rise"] [data-col] > * { animation-name: site-rise; }
-    .site-type[data-motion="zoom"] [data-col] > * { animation-name: site-zoom; }
-    /* One section can ask for its own entrance, whatever the site uses. */
-    .site-type [data-smotion="fade"] [data-col] > *,
-    .site-type [data-smotion="rise"] [data-col] > *,
-    .site-type [data-smotion="zoom"] [data-col] > * {
-      animation: site-fade linear both;
+    /* Stagger: each item in a row starts a little after the one before it. */
+    .site-type[data-motion="stagger"] [data-col] > :nth-child(2),
+    .site-type [data-smotion="stagger"] [data-col] > :nth-child(2) { animation-range: entry 8% entry 68%; }
+    .site-type[data-motion="stagger"] [data-col] > :nth-child(3),
+    .site-type [data-smotion="stagger"] [data-col] > :nth-child(3) { animation-range: entry 16% entry 76%; }
+    .site-type[data-motion="stagger"] [data-col] > :nth-child(4),
+    .site-type [data-smotion="stagger"] [data-col] > :nth-child(4) { animation-range: entry 24% entry 84%; }
+    .site-type[data-motion="stagger"] [data-col] > :nth-child(n + 5),
+    .site-type [data-smotion="stagger"] [data-col] > :nth-child(n + 5) { animation-range: entry 32% entry 92%; }
+
+    /*
+     * Part animations: single parts inside a section (titles, buttons, cards...) with their own animation.
+     * .site-type.site-type outranks the section rules, so a part's choice wins over the section's.
+     */
+    .site-type.site-type [data-pm-title] :is(h1, h2, h3),
+    .site-type.site-type [data-pm-text] :is(p, li),
+    .site-type.site-type [data-pm-button] [data-btn],
+    .site-type.site-type [data-pm-image] [data-col] :is(img:not([data-logo]), video),
+    .site-type.site-type [data-pm-cards] [data-items] > *,
+    .site-type.site-type [data-pm-icon] [data-col] svg,
+    .site-type.site-type [data-pm-logo] [data-logo],
+    .site-type.site-type [data-pm-background] [data-bgm] {
+      animation-timing-function: linear;
+      animation-fill-mode: both;
       animation-timeline: view();
       animation-range: entry 0% entry 60%;
     }
-    .site-type [data-smotion="rise"] [data-col] > * { animation-name: site-rise; }
-    .site-type [data-smotion="zoom"] [data-col] > * { animation-name: site-zoom; }
+    .site-type.site-type [data-pm-title] :is(h1, h2, h3) { animation-name: var(--pm-title); }
+    .site-type.site-type [data-pm-text] :is(p, li) { animation-name: var(--pm-text); }
+    .site-type.site-type [data-pm-button] [data-btn] { animation-name: var(--pm-button); }
+    .site-type.site-type [data-pm-image] [data-col] :is(img:not([data-logo]), video) { animation-name: var(--pm-image); }
+    .site-type.site-type [data-pm-cards] [data-items] > * { animation-name: var(--pm-cards); }
+    .site-type.site-type [data-pm-icon] [data-col] svg { animation-name: var(--pm-icon); }
+    .site-type.site-type [data-pm-logo] [data-logo] { animation-name: var(--pm-logo); }
+    .site-type.site-type [data-pm-background] [data-bgm] { animation-name: var(--pm-background); }
+    /* Cards and buttons on "Stagger" start one after another. */
+    .site-type.site-type [data-pm-cards="stagger"] [data-items] > :nth-child(3n + 2),
+    .site-type.site-type [data-pm-button="stagger"] [data-btn]:nth-child(2) { animation-range: entry 10% entry 70%; }
+    .site-type.site-type [data-pm-cards="stagger"] [data-items] > :nth-child(3n + 3),
+    .site-type.site-type [data-pm-button="stagger"] [data-btn]:nth-child(3) { animation-range: entry 20% entry 80%; }
   }
   .site-type[data-hover="lift"] .site-card,
   .site-type[data-hover="lift"] [data-btn],
-  .site-type[data-hover="dim"] [data-btn] {
-    transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1), filter 180ms ease, box-shadow 180ms ease;
+  .site-type[data-hover="dim"] [data-btn],
+  .site-type [data-btn] {
+    transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1), filter 180ms ease, box-shadow 180ms ease, background-color 180ms ease, border-color 180ms ease, color 180ms ease;
   }
   .site-type[data-hover="lift"] .site-card:hover { transform: translateY(-4px); box-shadow: 0 14px 30px -18px rgba(0, 0, 0, 0.35); }
   .site-type[data-hover="lift"] [data-btn]:hover { transform: translateY(-2px); }
 }
 .site-type[data-hover="dim"] [data-btn]:hover { filter: brightness(0.9); }
+
+/* Per-section button sizing, solid/frame colours, gradient and hover overrides. */
+.site-type [data-sbtn-h] [data-btn] { height: var(--sbtn-h); min-height: var(--sbtn-h); }
+.site-type [data-sbtn-px] [data-btn] { padding-inline: var(--sbtn-px); }
+.site-type [data-sbtn-fs] [data-btn] { font-size: var(--sbtn-fs); }
+.site-type [data-sbtn-grad] [data-btn-kind="solid"] {
+  background-image: var(--sbtn-grad);
+  color: var(--sbtn-solid-ink, var(--btn-ink));
+}
+.site-type [data-sbtn-ink] [data-btn-kind="solid"] { color: var(--sbtn-solid-ink); }
+.site-type [data-sbtn-gcol] [data-btn-kind="ghost"] {
+  border-color: var(--sbtn-ghost-color);
+  color: var(--sbtn-ghost-color);
+}
+.site-type [data-sbtn-gbg] [data-btn-kind="ghost"] { background-color: var(--sbtn-ghost-bg); }
+
+.site-type.site-type [data-btn-hover="none"] [data-btn]:hover { transform: none; filter: none; box-shadow: none; }
+.site-type.site-type [data-btn-hover="lift"] [data-btn]:hover { transform: translateY(-2px); box-shadow: 0 10px 22px -12px rgba(0, 0, 0, 0.38); }
+.site-type.site-type [data-btn-hover="dim"] [data-btn]:hover { transform: none; filter: brightness(0.88); }
+.site-type.site-type [data-btn-hover="grow"] [data-btn]:hover { transform: scale(1.04); }
+.site-type.site-type [data-btn-hover="glow"] [data-btn]:hover { box-shadow: 0 0 0 4px color-mix(in srgb, var(--btn) 30%, transparent), 0 8px 20px -10px var(--btn); }
+.site-type.site-type [data-btn-hover="fill"] [data-btn-kind="ghost"]:hover {
+  background-color: var(--sbtn-hover-bg, var(--sbtn-ghost-color, var(--btn)));
+  border-color: var(--sbtn-hover-bg, var(--sbtn-ghost-color, var(--btn)));
+  color: var(--sbtn-hover-ink, var(--btn-ink));
+}
+.site-type.site-type [data-btn-hover="fill"] [data-btn-kind="solid"]:hover { filter: brightness(0.92); }
+.site-type.site-type [data-btn-hbg] [data-btn]:hover {
+  background-image: none;
+  background-color: var(--sbtn-hover-bg);
+  border-color: var(--sbtn-hover-bg);
+}
+.site-type.site-type [data-btn-hink] [data-btn]:hover { color: var(--sbtn-hover-ink); }
+
+/* Standalone Button element hover & custom hover colour overrides. */
+.site-type [data-el-hover="none"]:hover [data-btn] { transform: none !important; filter: none !important; box-shadow: none !important; }
+.site-type [data-el-hover="lift"]:hover [data-btn] { transform: translateY(-2px); box-shadow: 0 10px 22px -12px rgba(0, 0, 0, 0.38); }
+.site-type [data-el-hover="dim"]:hover [data-btn] { transform: none; filter: brightness(0.88); }
+.site-type [data-el-hover="grow"]:hover [data-btn] { transform: scale(1.04); }
+.site-type [data-el-hover="glow"]:hover [data-btn] { box-shadow: 0 0 0 4px color-mix(in srgb, var(--btn) 30%, transparent), 0 8px 20px -10px var(--btn); }
+.site-type [data-el-hover="fill"]:hover [data-btn-kind="ghost"] {
+  background-color: var(--el-hbg, currentColor) !important;
+  border-color: var(--el-hbg, currentColor) !important;
+  color: var(--el-hink, var(--btn-ink)) !important;
+}
+.site-type [data-el-hover="fill"]:hover [data-btn-kind="solid"] { filter: brightness(0.92); }
+.site-type [data-el-hbg]:hover [data-btn] {
+  background-image: none !important;
+  background-color: var(--el-hbg) !important;
+  border-color: var(--el-hbg) !important;
+}
+.site-type [data-el-hink]:hover [data-btn] { color: var(--el-hink) !important; }
 
 /* Words the client marked: ==highlighted== and __underlined__ (see rich() in shared.tsx). */
 .site-type mark[data-mark="hl"] {
@@ -212,9 +312,59 @@ body {
   text-underline-offset: 0.16em;
 }
 
+/*
+ * Replay: plays a section's animation once on a timer (lib/replay.ts), so the client sees it
+ * right after picking it, even when the section is already on screen.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .site-type.site-type.site-type [data-replay] [data-col] > *,
+  .site-type.site-type.site-type [data-replay] [data-pm-title] :is(h1, h2, h3),
+  .site-type.site-type.site-type [data-replay] [data-pm-text] :is(p, li),
+  .site-type.site-type.site-type [data-replay] [data-pm-button] [data-btn],
+  .site-type.site-type.site-type [data-replay] [data-pm-image] [data-col] :is(img:not([data-logo]), video),
+  .site-type.site-type.site-type [data-replay] [data-pm-cards] [data-items] > *,
+  .site-type.site-type.site-type [data-replay] [data-pm-icon] [data-col] svg,
+  .site-type.site-type.site-type [data-replay] [data-pm-logo] [data-logo],
+  .site-type.site-type.site-type [data-replay] [data-pm-background] [data-bgm] {
+    animation-timeline: auto;
+    animation-range: normal;
+    animation-duration: 0.8s;
+    animation-delay: 0s;
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
+    animation-fill-mode: both;
+    animation-iteration-count: 1;
+  }
+  .site-type.site-type.site-type [data-replay] [data-col] > * { animation-name: var(--site-anim, none); }
+  .site-type.site-type.site-type [data-replay] [data-pm-title] :is(h1, h2, h3) { animation-name: var(--pm-title); }
+  .site-type.site-type.site-type [data-replay] [data-pm-text] :is(p, li) { animation-name: var(--pm-text); }
+  .site-type.site-type.site-type [data-replay] [data-pm-button] [data-btn] { animation-name: var(--pm-button); }
+  .site-type.site-type.site-type [data-replay] [data-pm-image] [data-col] :is(img:not([data-logo]), video) { animation-name: var(--pm-image); }
+  .site-type.site-type.site-type [data-replay] [data-pm-cards] [data-items] > * { animation-name: var(--pm-cards); }
+  .site-type.site-type.site-type [data-replay] [data-pm-icon] [data-col] svg { animation-name: var(--pm-icon); }
+  .site-type.site-type.site-type [data-replay] [data-pm-logo] [data-logo] { animation-name: var(--pm-logo); }
+  .site-type.site-type.site-type [data-replay] [data-pm-background] [data-bgm] { animation-name: var(--pm-background); }
+  /* One by one: each item starts a little after the one before. */
+  .site-type.site-type.site-type [data-replay] [data-smotion="stagger"] [data-col] > :nth-child(2),
+  .site-type.site-type.site-type[data-motion="stagger"] [data-replay] [data-col] > :nth-child(2),
+  .site-type.site-type.site-type [data-replay] [data-pm-cards="stagger"] [data-items] > :nth-child(2) { animation-delay: 0.15s; }
+  .site-type.site-type.site-type [data-replay] [data-smotion="stagger"] [data-col] > :nth-child(3),
+  .site-type.site-type.site-type[data-motion="stagger"] [data-replay] [data-col] > :nth-child(3),
+  .site-type.site-type.site-type [data-replay] [data-pm-cards="stagger"] [data-items] > :nth-child(3) { animation-delay: 0.3s; }
+  .site-type.site-type.site-type [data-replay] [data-smotion="stagger"] [data-col] > :nth-child(n + 4),
+  .site-type.site-type.site-type[data-motion="stagger"] [data-replay] [data-col] > :nth-child(n + 4),
+  .site-type.site-type.site-type [data-replay] [data-pm-cards="stagger"] [data-items] > :nth-child(n + 4) { animation-delay: 0.45s; }
+}
+
 /* A section set to "no animation" stays still even when the site animates. */
 .site-type [data-smotion="none"] [data-col] > * {
   animation: none;
+}
+/* While a picture of the page is taken, every section is shown finished. */
+[data-still] .site-type [data-col] > *,
+[data-still].site-type [data-col] > *,
+[data-still] .site-type [data-pm] *,
+[data-still].site-type [data-pm] * {
+  animation: none !important;
 }
 
 /* Per-section heading weight, exact heading size, body size, and gradient overrides. */
@@ -240,6 +390,35 @@ body {
 }
 .site-type section[data-hs] [data-col] > :last-child {
   margin-bottom: 0;
+}
+
+/*
+ * Per-screen changes a section can set (SectionLook adds the markers): tablet is 768–1023px wide,
+ * phone is under 768px. They follow the preview width, like the rest of the client's site.
+ */
+@container site (width >= 48rem) and (width < 64rem) {
+  .site-type [data-tb-tpx] :is(h1, h2) { font-size: var(--tb-tpx) !important; }
+  .site-type [data-tb-bpx] :is(p, li) { font-size: var(--tb-bpx) !important; }
+  .site-type [data-tb-pt] section[data-hs] { padding-top: var(--tb-pt) !important; }
+  .site-type [data-tb-pb] section[data-hs] { padding-bottom: var(--tb-pb) !important; }
+  .site-type [data-tb-align="left"] :is([data-col], [data-stack]) { text-align: left !important; align-items: flex-start !important; }
+  .site-type [data-tb-align="center"] :is([data-col], [data-stack]) { text-align: center !important; align-items: center !important; }
+  .site-type [data-tb-align="right"] :is([data-col], [data-stack]) { text-align: right !important; align-items: flex-end !important; }
+  .site-type [data-tb-cols="1"] [data-items] { grid-template-columns: minmax(0, 1fr) !important; }
+  .site-type [data-tb-cols="2"] [data-items] { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .site-type [data-tb-cols="3"] [data-items] { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+}
+@container site (width < 48rem) {
+  .site-type [data-ph-tpx] :is(h1, h2) { font-size: var(--ph-tpx) !important; }
+  .site-type [data-ph-bpx] :is(p, li) { font-size: var(--ph-bpx) !important; }
+  .site-type [data-ph-pt] section[data-hs] { padding-top: var(--ph-pt) !important; }
+  .site-type [data-ph-pb] section[data-hs] { padding-bottom: var(--ph-pb) !important; }
+  .site-type [data-ph-align="left"] :is([data-col], [data-stack]) { text-align: left !important; align-items: flex-start !important; }
+  .site-type [data-ph-align="center"] :is([data-col], [data-stack]) { text-align: center !important; align-items: center !important; }
+  .site-type [data-ph-align="right"] :is([data-col], [data-stack]) { text-align: right !important; align-items: flex-end !important; }
+  .site-type [data-ph-cols="1"] [data-items] { grid-template-columns: minmax(0, 1fr) !important; }
+  .site-type [data-ph-cols="2"] [data-items] { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .site-type [data-ph-cols="3"] [data-items] { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
 }
 
 /* Logo strip, "Moving strip" layout: two copies slide by one copy's width, then loop. */
@@ -304,4 +483,130 @@ body {
     background: #ffffff !important;
     color: #111111 !important;
   }
+}
+
+/* Builder scrollbars: thin and quiet, in the app's own colours, instead of the wide white system bar. */
+html {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--app-text) 22%, transparent) transparent;
+}
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--app-text) 22%, transparent) transparent;
+}
+*:hover {
+  scrollbar-color: color-mix(in srgb, var(--app-text) 38%, transparent) transparent;
+}
+
+/* Effects library previews */
+@keyframes fx-bob { 0%, 100% { transform: translateY(0) rotate(-1deg); } 50% { transform: translateY(-3px) rotate(1.5deg); } }
+.fx-bob { animation: fx-bob 1.4s ease-in-out infinite; }
+@keyframes fx-letter { from { transform: translateY(110%) rotate(8deg); opacity: 0; } to { transform: none; opacity: 1; } }
+.fx-letter { animation: fx-letter 650ms cubic-bezier(.2,.8,.2,1) both; }
+@keyframes fx-fadeup { from { transform: translateY(10px); opacity: 0; } to { transform: none; opacity: 1; } }
+.fx-fadeup { animation: fx-fadeup 600ms ease-out both; }
+@keyframes fx-caret { 50% { opacity: 0; } }
+.fx-caret { animation: fx-caret 900ms steps(1) infinite; }
+@keyframes fx-wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+.fx-wipe { animation: fx-wipe 1s cubic-bezier(.7,0,.2,1) 200ms both; }
+@keyframes fx-unzoom { from { transform: scale(1.3); } to { transform: none; } }
+.fx-unzoom { animation: fx-unzoom 1.6s cubic-bezier(.2,.8,.2,1) 200ms both; }
+@keyframes fx-par { from { transform: translateY(0); } to { transform: translateY(var(--d)); } }
+.fx-par { animation: fx-par 3.2s ease-in-out infinite alternate; }
+@keyframes fx-stack { from { transform: translateY(160%); } to { transform: translateY(var(--y)) scale(var(--s)); } }
+.fx-stack { animation: fx-stack 700ms cubic-bezier(.2,.8,.2,1) both; transform-origin: top center; }
+@keyframes fx-hscroll { from { transform: translateX(0); } to { transform: translateX(-55%); } }
+.fx-hscroll { animation: fx-hscroll 3.6s ease-in-out 400ms infinite alternate; }
+@keyframes fx-progress { from { width: 0; } to { width: 100%; } }
+.fx-progress { animation: fx-progress 3.6s ease-in-out 400ms infinite alternate; }
+@keyframes fx-scroll { from { transform: translateY(0); } to { transform: translateY(-45%); } }
+.fx-scroll-steps { animation: fx-scroll 3s steps(6) infinite alternate; }
+.fx-scroll-smooth { animation: fx-scroll 3s cubic-bezier(.45,0,.2,1) infinite alternate; }
+@keyframes fx-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.fx-draw { stroke-dashoffset: 1; animation: fx-draw 1.8s ease-in-out 200ms forwards; }
+@keyframes fx-pop { from { transform: scale(0); } 70% { transform: scale(1.25); } to { transform: scale(1); } }
+.fx-pop { animation: fx-pop 450ms ease-out both; }
+@keyframes fx-morph {
+  0%, 100% { border-radius: 42% 58% 63% 37% / 41% 44% 56% 59%; background: #f9c784; transform: rotate(0deg); }
+  33% { border-radius: 63% 37% 34% 66% / 55% 62% 38% 45%; background: #f7a9a8; }
+  66% { border-radius: 36% 64% 52% 48% / 66% 38% 62% 34%; background: #b8d8ba; transform: rotate(120deg); }
+}
+.fx-morph { animation: fx-morph 7s ease-in-out infinite; }
+@keyframes fx-spin { to { transform: rotateY(360deg); } }
+.fx-spin { animation: fx-spin 16s linear infinite; }
+@keyframes fx-spin-flat { to { transform: rotate(360deg); } }
+.fx-spin-fast { animation: fx-spin-flat 3.5s linear infinite; }
+@keyframes fx-tiltin { from { transform: rotateY(-35deg) translateY(12px); opacity: 0; } to { transform: none; opacity: 1; } }
+.fx-tiltin { animation: fx-tiltin 800ms cubic-bezier(.2,.8,.2,1) both; }
+@keyframes fx-marquee { to { transform: translateX(-50%); } }
+.fx-marquee { animation: fx-marquee 16s linear infinite; }
+.fx-marquee-rev { animation: fx-marquee 16s linear infinite reverse; }
+@keyframes fx-spring { 0% { transform: translateY(-140%); } 55% { transform: translateY(10%); } 72% { transform: translateY(-5%); } 88% { transform: translateY(2%); } 100% { transform: none; } }
+.fx-spring { animation: fx-spring 900ms ease-out both; }
+@keyframes fx-confetti { from { transform: translate(0, 0) rotate(0); opacity: 1; } 75% { opacity: 1; } to { transform: translate(var(--dx), calc(var(--dy) + 90px)) rotate(var(--r)); opacity: 0; } }
+.fx-confetti { animation: fx-confetti 1.4s cubic-bezier(.15,.7,.3,1) forwards; }
+@keyframes fx-roam { 0%, 100% { left: 18%; top: 40%; } 50% { left: 82%; top: 60%; } }
+.fx-roam { animation: fx-roam 5s ease-in-out infinite; }
+@keyframes fx-aurora { 0%, 100% { transform: translate(0, 0) scale(1); } 33% { transform: translate(12%, 10%) scale(1.15); } 66% { transform: translate(-10%, 6%) scale(0.9); } }
+.fx-aurora { animation: fx-aurora 8s ease-in-out infinite; }
+@keyframes fx-layer { 0%, 15% { transform: translateY(0); } 45%, 70% { transform: translateY(var(--spread)); } 100% { transform: translateY(0); } }
+.fx-layer { animation: fx-layer 4s cubic-bezier(.6,0,.2,1) infinite; }
+@keyframes fx-layer-label { 0%, 30% { opacity: 0.25; transform: none; } 45%, 70% { opacity: 1; transform: translateX(4px); } 100% { opacity: 0.25; transform: none; } }
+.fx-layer-label { animation: fx-layer-label 4s ease-in-out infinite; animation-delay: calc(var(--i) * 60ms); }
+/* Look previews: the four tiles on the Animation step. Each loop runs 4s and starts over. */
+@keyframes lk-fade { 0%, 8% { opacity: 0; } 22%, 88% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes lk-rise { 0%, 8% { opacity: 0; transform: translateY(10px); } 24%, 88% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@keyframes lk-slide { 0%, 8% { opacity: 0; transform: translateX(-16px); } 24%, 88% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+.lk-fade, .lk-rise, .lk-slide { animation: 4s cubic-bezier(.2,.7,.2,1) var(--d, 0ms) infinite both; }
+.lk-fade { animation-name: lk-fade; }
+.lk-rise { animation-name: lk-rise; }
+.lk-slide { animation-name: lk-slide; }
+/* Three shots cross-fade with a slow push-in, like stock footage behind a hero. 9s for the three. */
+@keyframes lk-clip { 0% { opacity: 0; transform: scale(1.04) translateX(0); } 6%, 33% { opacity: 1; } 40%, 100% { opacity: 0; transform: scale(1.16) translateX(-3%); } }
+.lk-clip { opacity: 0; animation: lk-clip 9s linear infinite; animation-delay: calc(var(--i) * 3s); }
+.lk-clip:first-child { opacity: 1; }
+@keyframes lk-rec { 50% { opacity: 0.25; } }
+.lk-rec { animation: lk-rec 1.2s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-fx] *, [data-fx] *::before { transition: none !important; animation: none !important; }
+}
+
+/* The swipe row of look cards on phones: the tabs above it show where you are, so no scrollbar. */
+.swipe-row { scrollbar-width: none; }
+.swipe-row::-webkit-scrollbar { display: none; }
+
+/* Site preview boxes: no scrollbar, so the page sits with even edges left and right. They still scroll. */
+.preview-scroll { scrollbar-width: none; }
+.preview-scroll::-webkit-scrollbar { display: none; }
+
+/* Neon reveal effect preview: tube flickers on from the centre, then its light pours down over the content. */
+.fx-neon-tube {
+  transform-origin: center;
+  box-shadow: 0 0 6px 1px #ff9ffc, 0 0 18px 4px #b163e9aa, 0 0 40px 10px #b163e955;
+  animation: fx-neon-tube 1.6s cubic-bezier(0.22, 1, 0.36, 1) 0.3s both, fx-neon-hum 3s ease-in-out 2s infinite;
+}
+.fx-neon-light {
+  background: radial-gradient(120% 90% at 50% 0%, #ff9ffccc 0%, #b163e9aa 30%, #3b1660 65%, transparent 100%);
+  transform-origin: top;
+  animation: fx-neon-pour 2.2s cubic-bezier(0.22, 1, 0.36, 1) 0.9s both;
+}
+.fx-neon-text { animation: fx-neon-text 2s ease-out 1.3s both; }
+@keyframes fx-neon-tube {
+  0% { transform: scaleX(0); opacity: 0; }
+  8% { transform: scaleX(0.05); opacity: 1; }
+  12% { opacity: 0.2; }
+  16% { opacity: 1; }
+  20% { opacity: 0.35; }
+  26% { opacity: 1; }
+  100% { transform: scaleX(1); opacity: 1; }
+}
+@keyframes fx-neon-hum { 0%, 100% { opacity: 1; } 50% { opacity: 0.85; } }
+@keyframes fx-neon-pour {
+  from { opacity: 0; clip-path: inset(0 0 100% 0); }
+  to { opacity: 1; clip-path: inset(0 0 0 0); }
+}
+@keyframes fx-neon-text { from { opacity: 0; filter: blur(4px); } to { opacity: 1; filter: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .fx-neon-tube, .fx-neon-light, .fx-neon-text { animation: none; }
 }

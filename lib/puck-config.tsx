@@ -2,7 +2,8 @@
 
 import { createContext, useContext } from "react";
 import type { Config, Fields } from "@puckeditor/core";
-import { fontPairs, type Brief } from "./brief";
+import { fontPairs, motions, type Brief } from "./brief";
+import { animationPrice, rm } from "./pricing";
 import * as S from "@/components/sections/sections";
 import * as E from "@/components/sections/elements";
 import { ThemeRoot } from "@/components/sections/SiteContext";
@@ -102,10 +103,7 @@ function common(type: string, { title = true }: { title?: boolean } = {}) {
         label: "Animation for this section",
         options: [
           { label: "Same as the site", value: "site" },
-          { label: "None", value: "none" },
-          { label: "Fade in", value: "fade" },
-          { label: "Rise up", value: "rise" },
-          { label: "Zoom in", value: "zoom" },
+          ...motions.map((m) => ({ label: `${m.value === "none" ? "None" : m.label}${animationPrice(m.value) ? ` (+${rm(animationPrice(m.value))})` : ""}`, value: m.value })),
         ],
       },
       showOn: {
@@ -734,8 +732,11 @@ export const config: BuilderConfig = {
 for (const c of Object.values(config.components) as { render: (p: Record<string, unknown>) => React.ReactElement }[]) {
   const render = c.render;
   c.render = (p) => (
-    <ShowOn value={p.showOn as CommonProps["showOn"]}>
-      <SectionLook p={p as Partial<CommonProps>}>{render(p)}</SectionLook>
-    </ShowOn>
+    // data-sid lets the Animation step find a section in the preview (scroll to it, replay it).
+    <div className="contents" data-sid={typeof p.id === "string" ? p.id : undefined}>
+      <ShowOn value={p.showOn as CommonProps["showOn"]}>
+        <SectionLook p={p as Partial<CommonProps>}>{render(p)}</SectionLook>
+      </ShowOn>
+    </div>
   );
 }

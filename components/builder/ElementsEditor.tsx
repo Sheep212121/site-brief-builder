@@ -3,7 +3,7 @@
 /* eslint-disable @next/next/no-img-element */
 import { useRef, useState } from "react";
 import { ArrowUp, ArrowDown, Trash, UploadSimple, X, CaretDown, ImageSquare, Code } from "@phosphor-icons/react";
-import { elementKinds, iconNames, iconSet, kindMeta, newElement, type El, type ElGradient, type ElKind } from "@/components/sections/elements";
+import { elementKinds, iconNames, iconSet, kindMeta, layerOrder, newElement, restack, type El, type ElGradient, type ElKind } from "@/components/sections/elements";
 import { addFile, attachmentsOf, useAssetUrl, type Attachment } from "@/lib/assets";
 import { normalizeHex } from "@/lib/brief";
 import { cx } from "@/components/ui";
@@ -77,13 +77,16 @@ function FilePick({ el, files, accept, label, onFile }: { el: El; files: Attachm
 
 function ElementStyle({ el, isFree, onUp }: { el: El; isFree?: boolean; onUp: (patch: Partial<El>) => void }) {
   const [open, setOpen] = useState(false);
-  const texty = el.kind === "heading" || el.kind === "text" || el.kind === "button" || el.kind === "icon";
+  const texty = el.kind === "heading" || el.kind === "text" || el.kind === "button" || el.kind === "icon" || el.kind === "form";
   const media = el.kind === "image" || el.kind === "video" || el.kind === "map";
   const col = normalizeHex(el.color);
   const bgCol = normalizeHex(el.bgColor);
+  const bCol = normalizeHex(el.borderColor);
+  const hBg = normalizeHex(el.hoverBg);
+  const hCol = normalizeHex(el.hoverColor);
   const gFrom = normalizeHex(el.gradient?.from);
   const gTo = normalizeHex(el.gradient?.to);
-  const activeCount = [col, bgCol, !!(gFrom && gTo), el.fontSize, el.fontWeight, el.maxWidthPx, el.h, el.radius !== undefined, el.padding].filter(Boolean).length;
+  const activeCount = [col, bgCol, bCol, el.hoverEffect, hBg, hCol, !!(gFrom && gTo), el.fontSize, el.fontWeight, el.maxWidthPx, el.h, el.radius !== undefined, el.padding].filter(Boolean).length;
 
   const setGrad = (patch: Partial<ElGradient> | null) => {
     if (!patch) return onUp({ gradient: undefined });
@@ -193,7 +196,7 @@ function ElementStyle({ el, isFree, onUp }: { el: El; isFree?: boolean; onUp: (p
 
           <div className="grid gap-2 sm:grid-cols-2">
             <div className="flex flex-col gap-1">
-              <span className="text-[11.5px] text-muted">Text / Icon colour</span>
+              <span className="text-[11.5px] text-muted">{el.kind === "button" ? "Button text colour" : "Text / Icon colour"}</span>
               <div className="flex items-center gap-1.5">
                 <input type="color" aria-label="Element colour picker" value={col ?? "#18181b"} onChange={(e) => onUp({ color: e.target.value })} className="h-8 w-9 shrink-0 cursor-pointer rounded border border-line bg-panel p-0.5" />
                 <input
@@ -211,7 +214,7 @@ function ElementStyle({ el, isFree, onUp }: { el: El; isFree?: boolean; onUp: (p
               </div>
             </div>
             <div className="flex flex-col gap-1">
-              <span className="text-[11.5px] text-muted">Box background colour</span>
+              <span className="text-[11.5px] text-muted">{el.kind === "button" ? "Button fill colour" : "Box background colour"}</span>
               <div className="flex items-center gap-1.5">
                 <input type="color" aria-label="Element background picker" value={bgCol ?? "#ffffff"} onChange={(e) => onUp({ bgColor: e.target.value })} className="h-8 w-9 shrink-0 cursor-pointer rounded border border-line bg-panel p-0.5" />
                 <input
@@ -229,6 +232,87 @@ function ElementStyle({ el, isFree, onUp }: { el: El; isFree?: boolean; onUp: (p
               </div>
             </div>
           </div>
+
+          {el.kind === "button" ? (
+            <div className="rounded-lg border border-line bg-panel p-2.5 space-y-2">
+              <span className="block text-[12px] font-medium text-ink">Frame border &amp; hover</span>
+              <div className="grid gap-2 sm:grid-cols-2">
+                <div className="flex flex-col gap-1">
+                  <span className="text-[11px] text-muted">Frame / border colour</span>
+                  <div className="flex items-center gap-1.5">
+                    <input type="color" aria-label="Button border colour picker" value={bCol ?? "#18181b"} onChange={(e) => onUp({ borderColor: e.target.value })} className="h-7 w-8 shrink-0 cursor-pointer rounded border border-line bg-panel p-0.5" />
+                    <input
+                      aria-label="Button border colour hex"
+                      value={el.borderColor ?? ""}
+                      placeholder="Auto"
+                      onChange={(e) => onUp({ borderColor: e.target.value })}
+                      className={cx(inputCls, "h-7 min-w-0 flex-1 px-1.5 font-mono text-[11px]")}
+                    />
+                    {el.borderColor ? (
+                      <button type="button" onClick={() => onUp({ borderColor: undefined })} className="text-[10.5px] text-muted underline hover:text-ink">
+                        Reset
+                      </button>
+                    ) : null}
+                  </div>
+                </div>
+                <label className="flex flex-col gap-1 text-[11px] text-muted">
+                  Hover effect
+                  <select
+                    aria-label="Button hover effect"
+                    value={el.hoverEffect ?? ""}
+                    onChange={(e) => onUp({ hoverEffect: (e.target.value || undefined) as El["hoverEffect"] })}
+                    className={cx(inputCls, "h-7 text-[11.5px]")}
+                  >
+                    <option value="">Site default</option>
+                    <option value="none">None</option>
+                    <option value="lift">Lift up</option>
+                    <option value="dim">Dim</option>
+                    <option value="grow">Grow</option>
+                    <option value="fill">Fill frame</option>
+                    <option value="glow">Glow</option>
+                  </select>
+                </label>
+              </div>
+              <div className="grid gap-2 sm:grid-cols-2">
+                <div className="flex flex-col gap-1">
+                  <span className="text-[11px] text-muted">Hover background</span>
+                  <div className="flex items-center gap-1.5">
+                    <input type="color" aria-label="Button hover background picker" value={hBg ?? "#18181b"} onChange={(e) => onUp({ hoverBg: e.target.value })} className="h-7 w-8 shrink-0 cursor-pointer rounded border border-line bg-panel p-0.5" />
+                    <input
+                      aria-label="Button hover background hex"
+                      value={el.hoverBg ?? ""}
+                      placeholder="Auto"
+                      onChange={(e) => onUp({ hoverBg: e.target.value })}
+                      className={cx(inputCls, "h-7 min-w-0 flex-1 px-1.5 font-mono text-[11px]")}
+                    />
+                    {el.hoverBg ? (
+                      <button type="button" onClick={() => onUp({ hoverBg: undefined })} className="text-[10.5px] text-muted underline hover:text-ink">
+                        Reset
+                      </button>
+                    ) : null}
+                  </div>
+                </div>
+                <div className="flex flex-col gap-1">
+                  <span className="text-[11px] text-muted">Hover text colour</span>
+                  <div className="flex items-center gap-1.5">
+                    <input type="color" aria-label="Button hover text picker" value={hCol ?? "#ffffff"} onChange={(e) => onUp({ hoverColor: e.target.value })} className="h-7 w-8 shrink-0 cursor-pointer rounded border border-line bg-panel p-0.5" />
+                    <input
+                      aria-label="Button hover text hex"
+                      value={el.hoverColor ?? ""}
+                      placeholder="Auto"
+                      onChange={(e) => onUp({ hoverColor: e.target.value })}
+                      className={cx(inputCls, "h-7 min-w-0 flex-1 px-1.5 font-mono text-[11px]")}
+                    />
+                    {el.hoverColor ? (
+                      <button type="button" onClick={() => onUp({ hoverColor: undefined })} className="text-[10.5px] text-muted underline hover:text-ink">
+                        Reset
+                      </button>
+                    ) : null}
+                  </div>
+                </div>
+              </div>
+            </div>
+          ) : null}
 
           {/* Gradient controls for fonts, images, videos & buttons */}
           <div className="rounded-lg border border-line bg-panel p-2.5 space-y-2">
@@ -301,7 +385,7 @@ function ElementStyle({ el, isFree, onUp }: { el: El; isFree?: boolean; onUp: (p
           </div>
 
           {isFree ? (
-            <div className="grid grid-cols-4 gap-1.5 border-t border-line pt-2">
+            <div className="grid grid-cols-3 gap-1.5 border-t border-line pt-2">
               <label className="flex flex-col gap-1 text-[11px] text-muted">
                 X (%)
                 <input type="number" min={0} max={95} value={Math.round(el.x ?? 4)} onChange={(e) => onUp({ x: Math.max(0, Math.min(95, Number(e.target.value) || 0)) })} className={cx(inputCls, "h-7 px-1.5 text-[12px]")} />
@@ -313,10 +397,6 @@ function ElementStyle({ el, isFree, onUp }: { el: El; isFree?: boolean; onUp: (p
               <label className="flex flex-col gap-1 text-[11px] text-muted">
                 W (%)
                 <input type="number" min={8} max={100} value={Math.round(el.w ?? 44)} onChange={(e) => onUp({ w: Math.max(8, Math.min(100, Number(e.target.value) || 10)) })} className={cx(inputCls, "h-7 px-1.5 text-[12px]")} />
-              </label>
-              <label className="flex flex-col gap-1 text-[11px] text-muted">
-                Layer
-                <input type="number" min={1} max={50} value={el.z ?? 1} onChange={(e) => onUp({ z: Math.max(1, Math.min(50, Number(e.target.value) || 1)) })} className={cx(inputCls, "h-7 px-1.5 text-[12px]")} />
               </label>
             </div>
           ) : null}
@@ -335,6 +415,8 @@ export function ElementsEditor({ blockId, props, onProps }: { blockId: string; p
   const [svgPasteOpen, setSvgPasteOpen] = useState<string | null>(null);
   const set = (next: El[]) => onProps({ items: next });
   const up = (id: string, patch: Partial<El>) => set(items.map((x) => (x.id === id ? { ...x, ...patch } : x)));
+  // A free canvas lists its elements by layer, front first; other sections list them top to bottom.
+  const shown = isFree ? layerOrder(items).reverse().map((id) => items.find((x) => x.id === id)!) : items;
   const move = (i: number, d: -1 | 1) => {
     const next = [...items];
     [next[i], next[i + d]] = [next[i + d], next[i]];
@@ -370,9 +452,9 @@ export function ElementsEditor({ blockId, props, onProps }: { blockId: string; p
           </div>
         </div>
       ) : null}
-      <span className="text-[13px] font-medium text-ink">{isFree ? "Layers & elements (drag on canvas to place)" : "Elements, top to bottom"}</span>
+      <span className="text-[13px] font-medium text-ink">{isFree ? "Layers, front to back (drag on the canvas to place)" : "Elements, top to bottom"}</span>
       {items.length === 0 ? <p className="rounded-xl border border-dashed border-line p-4 text-center text-[13px] text-muted">Nothing here yet. Drag an element from the bar next to the page, or pick one below.</p> : null}
-      {items.map((el, i) => {
+      {shown.map((el, i) => {
         const meta = kindMeta(el.kind);
         const base = `f-${blockId}-${el.id}`;
         return (
@@ -383,11 +465,24 @@ export function ElementsEditor({ blockId, props, onProps }: { blockId: string; p
               </span>
               <span className="flex-1 text-[13px] font-medium text-ink">
                 {i + 1}. {meta.label}
+                {isFree && items.length > 1 && (i === 0 || i === items.length - 1) ? <span className="ml-1.5 text-[11px] font-normal text-muted">{i === 0 ? "front" : "back"}</span> : null}
               </span>
-              <button type="button" aria-label={`Move ${meta.label} up`} disabled={i === 0} onClick={() => move(i, -1)} className={iconBtn}>
+              <button
+                type="button"
+                aria-label={isFree ? `Bring ${meta.label} forward` : `Move ${meta.label} up`}
+                disabled={i === 0}
+                onClick={() => (isFree ? set(restack(items, el.id, "forward")) : move(i, -1))}
+                className={iconBtn}
+              >
                 <ArrowUp size={14} />
               </button>
-              <button type="button" aria-label={`Move ${meta.label} down`} disabled={i === items.length - 1} onClick={() => move(i, 1)} className={iconBtn}>
+              <button
+                type="button"
+                aria-label={isFree ? `Send ${meta.label} backward` : `Move ${meta.label} down`}
+                disabled={i === items.length - 1}
+                onClick={() => (isFree ? set(restack(items, el.id, "backward")) : move(i, 1))}
+                className={iconBtn}
+              >
                 <ArrowDown size={14} />
               </button>
               <button type="button" aria-label={`Remove ${meta.label}`} onClick={() => set(items.filter((x) => x.id !== el.id))} className={cx(iconBtn, "hover:!bg-red-50 hover:!text-red-600 dark:hover:!bg-red-950/40")}>
@@ -508,6 +603,29 @@ export function ElementsEditor({ blockId, props, onProps }: { blockId: string; p
               </>
             ) : null}
             {el.kind === "map" ? <TextInput id={`${base}-text`} label="Address to show on the map" value={el.text ?? ""} onChange={(v) => up(el.id, { text: v })} /> : null}
+            {el.kind === "form" ? (
+              <>
+                <TextInput id={`${base}-fields`} area label="Fields, one per line" value={el.fields ?? ""} onChange={(v) => up(el.id, { fields: v })} />
+                <p className="-mt-1 text-[11.5px] leading-snug text-muted">
+                  End with * if it must be filled. &ldquo;Service: Facial, Massage&rdquo; makes a dropdown. &ldquo;[ ] I agree to the terms&rdquo; makes a tick box. Message, date, email and phone lines get the right kind of box.
+                </p>
+                <TextInput id={`${base}-ftitle`} label="Title above the fields (optional)" marks value={el.formTitle ?? ""} onChange={(v) => up(el.id, { formTitle: v || undefined })} />
+                <TextInput id={`${base}-text`} label="Send button" value={el.text ?? ""} onChange={(v) => up(el.id, { text: v })} />
+                <TextInput id={`${base}-sendto`} label="Send the answers to (email)" value={el.sendTo ?? ""} onChange={(v) => up(el.id, { sendTo: v })} />
+                <Segs label="Layout" value={String(el.cols ?? 2)} options={[{ v: "1", label: "One column" }, { v: "2", label: "Two columns" }]} onChange={(v) => up(el.id, { cols: v === "1" ? 1 : 2 })} />
+                <Segs label="Box size" value={el.fieldSize ?? "m"} options={[{ v: "s", label: "Small" }, { v: "m", label: "Medium" }, { v: "l", label: "Large" }]} onChange={(v) => up(el.id, { fieldSize: v as El["fieldSize"] })} />
+                <Segs label="Send button" value={el.btnFull ? "full" : "auto"} options={[{ v: "auto", label: "Normal" }, { v: "full", label: "Full width" }]} onChange={(v) => up(el.id, { btnFull: v === "full" || undefined })} />
+                <Segs label="Look" value={el.style ?? "card"} options={[{ v: "card", label: "In a card" }, { v: "plain", label: "Plain" }]} onChange={(v) => up(el.id, { style: v })} />
+                <Segs label="Logo on top" value={el.logo ?? "none"} options={[{ v: "none", label: "None" }, { v: "site", label: "My logo" }, { v: "file", label: "Upload" }]} onChange={(v) => up(el.id, { logo: v as El["logo"] })} />
+                {el.logo === "file" ? <FilePick el={el} files={files} accept="image/*" label="Logo picture" onFile={(f) => upload(el, f)} /> : null}
+                {el.logo && el.logo !== "none" ? (
+                  <label className="flex items-center justify-between gap-2 text-[12px] text-muted">
+                    <span>Logo height ({el.logoPx ?? 40}px)</span>
+                    <input type="range" min={16} max={160} value={el.logoPx ?? 40} onChange={(e) => up(el.id, { logoPx: Number(e.target.value) })} className="w-32 accent-[var(--accent)]" />
+                  </label>
+                ) : null}
+              </>
+            ) : null}
             {!isFree ? (
               <Segs
                 label="Width"
@@ -520,6 +638,16 @@ export function ElementsEditor({ blockId, props, onProps }: { blockId: string; p
                 onChange={(v) => up(el.id, { width: v as El["width"] })}
               />
             ) : null}
+            <Segs
+              label="Show on"
+              value={el.showOn ?? "all"}
+              options={[
+                { v: "all", label: "All screens" },
+                { v: "wide", label: "Hide on phones" },
+                { v: "phone", label: "Phones only" },
+              ]}
+              onChange={(v) => up(el.id, { showOn: v === "all" ? undefined : (v as El["showOn"]) })}
+            />
             <ElementStyle el={el} isFree={isFree} onUp={(patch) => up(el.id, patch)} />
             {(el.kind === "image" || el.kind === "video") && el.fileId ? (
               <button type="button" onClick={() => up(el.id, { fileId: undefined })} className="inline-flex items-center gap-1 self-start text-[12px] text-muted hover:text-ink">

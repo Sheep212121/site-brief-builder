@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { Builder } from "@/components/builder/Builder";
+import { STUDIO_NAME } from "@/components/Logo";
 
 export const metadata: Metadata = {
-  title: "Build your brief | Brief Builder",
-  description: "Pick your style, arrange your sections and send your designer a prompt and a picture of your website.",
+  title: `Customize your website | ${STUDIO_NAME}`,
+  description: "Choose your package, customize your pages live like Canva, preview your instant RM quote, and send your order.",
 };
 
 export default function BuildPage() {

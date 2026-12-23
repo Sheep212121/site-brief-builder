@@ -44,7 +44,7 @@ export const pagePresets = [
 ];
 
 /** Menu link names for a landing page: each points at a section further down the same page. */
-const anchorName: Partial<Record<string, string>> = {
+export const anchorName: Partial<Record<string, string>> = {
   Features: "Services",
   ImageText: "About",
   Gallery: "Gallery",

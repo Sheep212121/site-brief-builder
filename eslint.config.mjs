@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Fetched as-is from the React Bits registry (reactbits.dev). Left unchanged so a component can be fetched again.
+    "components/reactbits/**",
   ]),
 ]);
 

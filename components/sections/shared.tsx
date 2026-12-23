@@ -22,10 +22,24 @@ export type CommonProps = {
   showOn?: "all" | "wide" | "phone";
   /** "screen": at least one screen tall with the content centred; it still grows when the content needs more room. */
   height?: "fit" | "screen";
+  /** Custom minimum section height in px (set via drag handle or Style & animation). */
+  minHeightPx?: number;
   /** This section's own colours, fonts, typography, radius and entrance animation, over the site's. Empty means "same as the site". */
   bgColor?: string;
   textColor?: string;
   accentColor?: string;
+  /** Section-wide button size, colours, gradient, outline/frame styling, and hover behaviour. */
+  btnSize?: "site" | "sm" | "md" | "lg";
+  btnHeightPx?: number;
+  btnPadXPx?: number;
+  btnFontPx?: number;
+  btnTextColor?: string;
+  btnGradient?: { from: string; to: string; angle: number };
+  btnOutlineColor?: string;
+  btnOutlineBg?: string;
+  btnHover?: "site" | "none" | "lift" | "dim" | "grow" | "fill" | "glow";
+  btnHoverBg?: string;
+  btnHoverText?: string;
   /** Rich section backgrounds: CSS gradient, full-bleed photo, or full-bleed looping video behind the section. */
   bgMediaType?: "none" | "gradient" | "image" | "video";
   bgGradient?: { from: string; to: string; angle: number };
@@ -39,9 +53,113 @@ export type CommonProps = {
   titlePx?: number;
   bodyPx?: number;
   radius?: number;
-  motion?: "site" | "none" | "fade" | "rise" | "zoom";
+  motion?: "site" | MotionId;
+  /** How wide this section's content may get. "site" follows Site settings; "custom" uses boxPx. */
+  boxWidth?: BoxWidth;
+  boxPx?: number;
+  /** Animations for single parts inside the section (title, buttons, cards...). "none" keeps that part still. */
+  parts?: Partial<Record<Part, MotionId>>;
   attachments?: Attachment[];
+  /** Changes for tablets (768–1023px wide) and phones (under 768px). Anything left out stays as on desktop. */
+  screens?: Partial<Record<Screen, ScreenTweak>>;
 };
+
+export type BoxWidth = "site" | "narrow" | "wide" | "full" | "custom";
+/** Content width of one section, as the --cw value, or undefined to follow the site. */
+export function boxWidthVar(p: Partial<CommonProps>): string | undefined {
+  switch (p.boxWidth) {
+    case "narrow":
+      return "800px";
+    case "wide":
+      return "1320px";
+    case "full":
+      return "100%";
+    case "custom":
+      return typeof p.boxPx === "number" && p.boxPx > 0 ? `${Math.max(320, Math.min(1920, p.boxPx))}px` : undefined;
+    default:
+      return undefined;
+  }
+}
+
+export type MotionId = "none" | "fade" | "rise" | "zoom" | "slide" | "blur" | "stagger" | "slideRight" | "drop" | "pop" | "flip" | "wipe" | "tilt";
+export type Part = "title" | "text" | "button" | "image" | "cards" | "icon" | "logo" | "background";
+/** The parts of a section that can animate on their own, with the CSS that finds them (see globals.css). */
+export const PARTS: { id: Part; label: string; find: string }[] = [
+  { id: "title", label: "Titles", find: "h1, h2, h3" },
+  { id: "text", label: "Text", find: "p, li" },
+  { id: "button", label: "Buttons", find: "[data-btn]" },
+  { id: "image", label: "Images and videos", find: "[data-col] img:not([data-logo]), [data-col] video" },
+  { id: "cards", label: "Cards (one after another)", find: "[data-items] > *" },
+  { id: "icon", label: "Icons", find: "[data-col] svg" },
+  { id: "logo", label: "Logo", find: "[data-logo]" },
+  { id: "background", label: "Background photo or video", find: "[data-bgm]" },
+];
+/** Keyframes in globals.css for each animation. */
+const KEYFRAMES: Record<MotionId, string> = {
+  none: "none",
+  fade: "site-fade",
+  rise: "site-rise",
+  stagger: "site-rise",
+  zoom: "site-zoom",
+  slide: "site-slide",
+  blur: "site-blur",
+  slideRight: "site-slide-right",
+  drop: "site-drop",
+  pop: "site-pop",
+  flip: "site-flip",
+  wipe: "site-wipe",
+  tilt: "site-tilt",
+};
+
+/** CSS variables and markers for the part animations. */
+function partAttrs(parts: CommonProps["parts"]) {
+  const style: Record<string, string> = {};
+  const attrs: Record<string, string> = {};
+  for (const { id } of PARTS) {
+    const m = parts?.[id];
+    if (!m || !(m in KEYFRAMES)) continue;
+    style[`--pm-${id}`] = KEYFRAMES[m];
+    attrs[`data-pm-${id}`] = m;
+  }
+  if (!Object.keys(attrs).length) return null;
+  attrs["data-pm"] = "";
+  return { style, attrs };
+}
+
+export type Screen = "tablet" | "phone";
+export type ScreenTweak = { titlePx?: number; bodyPx?: number; padTop?: number; padBottom?: number; align?: Align; cols?: 1 | 2 | 3 };
+
+/** CSS variables and markers for the tablet and phone changes; globals.css applies them by preview width. */
+function screenAttrs(screens: CommonProps["screens"]) {
+  const style: Record<string, string> = {};
+  const attrs: Record<string, string> = {};
+  for (const [s, k] of [
+    ["tablet", "tb"],
+    ["phone", "ph"],
+  ] as const) {
+    const t = screens?.[s];
+    if (!t) continue;
+    if (typeof t.titlePx === "number" && t.titlePx > 0) {
+      style[`--${k}-tpx`] = `${Math.max(16, Math.min(120, t.titlePx))}px`;
+      attrs[`data-${k}-tpx`] = "";
+    }
+    if (typeof t.bodyPx === "number" && t.bodyPx > 0) {
+      style[`--${k}-bpx`] = `${Math.max(12, Math.min(36, t.bodyPx))}px`;
+      attrs[`data-${k}-bpx`] = "";
+    }
+    if (typeof t.padTop === "number" && t.padTop >= 0) {
+      style[`--${k}-pt`] = `${Math.min(240, t.padTop)}px`;
+      attrs[`data-${k}-pt`] = "";
+    }
+    if (typeof t.padBottom === "number" && t.padBottom >= 0) {
+      style[`--${k}-pb`] = `${Math.min(240, t.padBottom)}px`;
+      attrs[`data-${k}-pb`] = "";
+    }
+    if (t.align) attrs[`data-${k}-align`] = t.align;
+    if (t.cols) attrs[`data-${k}-cols`] = String(t.cols);
+  }
+  return Object.keys(attrs).length ? { style, attrs } : null;
+}
 
 /**
  * Gives one section its own colours, fonts, typography, corner radius or animation.
@@ -61,8 +179,57 @@ export function SectionLook({ p, children }: { p: Partial<CommonProps>; children
   const rad = typeof p.radius === "number" && p.radius >= 0 ? Math.max(0, Math.min(60, p.radius)) : undefined;
   const motion = p.motion && p.motion !== "site" ? p.motion : undefined;
   const hasTGrad = !!(tFrom && tTo);
-  if (!bg && !txt && !accent && !pair && !fw && !tpx && !bpx && rad === undefined && !motion && !hasTGrad) return <>{children}</>;
-  const style: Record<string, string> = {};
+  const scr = screenAttrs(p.screens);
+  const pm = partAttrs(p.parts);
+
+  const btnPreset =
+    p.btnSize === "sm"
+      ? { h: 36, px: 14, fs: 13 }
+      : p.btnSize === "md"
+        ? { h: 44, px: 20, fs: 14 }
+        : p.btnSize === "lg"
+          ? { h: 54, px: 28, fs: 16 }
+          : null;
+  const btnH = typeof p.btnHeightPx === "number" && p.btnHeightPx > 0 ? Math.max(28, Math.min(96, p.btnHeightPx)) : btnPreset?.h;
+  const btnPx = typeof p.btnPadXPx === "number" && p.btnPadXPx >= 0 ? Math.max(8, Math.min(72, p.btnPadXPx)) : btnPreset?.px;
+  const btnFs = typeof p.btnFontPx === "number" && p.btnFontPx > 0 ? Math.max(11, Math.min(32, p.btnFontPx)) : btnPreset?.fs;
+  const btnTxt = normalizeHex(p.btnTextColor);
+  const bFrom = normalizeHex(p.btnGradient?.from);
+  const bTo = normalizeHex(p.btnGradient?.to);
+  const bAngle = typeof p.btnGradient?.angle === "number" ? p.btnGradient.angle : 135;
+  const hasBGrad = !!(bFrom && bTo);
+  const btnOCol = normalizeHex(p.btnOutlineColor);
+  const btnOBg = normalizeHex(p.btnOutlineBg);
+  const btnHover = p.btnHover && p.btnHover !== "site" ? p.btnHover : undefined;
+  const btnHBg = normalizeHex(p.btnHoverBg);
+  const btnHTxt = normalizeHex(p.btnHoverText);
+
+  if (
+    !bg &&
+    !txt &&
+    !accent &&
+    !pair &&
+    !fw &&
+    !tpx &&
+    !bpx &&
+    rad === undefined &&
+    !motion &&
+    !hasTGrad &&
+    !scr &&
+    !pm &&
+    !btnH &&
+    !btnPx &&
+    !btnFs &&
+    !btnTxt &&
+    !hasBGrad &&
+    !btnOCol &&
+    !btnOBg &&
+    !btnHover &&
+    !btnHBg &&
+    !btnHTxt
+  )
+    return <>{children}</>;
+  const style: Record<string, string> = { ...scr?.style, ...pm?.style };
   if (bg) {
     const text = txt ?? inkOn(bg);
     Object.assign(style, { "--c-bg": bg, "--c-text": text, "--c-surface": mix(bg, text, 0.06), "--c-muted": mix(text, bg, 0.36) });
@@ -79,6 +246,20 @@ export function SectionLook({ p, children }: { p: Partial<CommonProps>; children
     style["--r"] = `${rad}px`;
     style["--rb"] = `${Math.round(rad * 0.75)}px`;
   }
+  if (btnH) style["--sbtn-h"] = `${btnH}px`;
+  if (btnPx) style["--sbtn-px"] = `${btnPx}px`;
+  if (btnFs) style["--sbtn-fs"] = `${btnFs}px`;
+  if (hasBGrad) {
+    style["--sbtn-grad"] = `linear-gradient(${bAngle}deg, ${bFrom}, ${bTo})`;
+    style["--sbtn-solid-ink"] = btnTxt ?? inkOn(bFrom!);
+  } else if (btnTxt) {
+    style["--sbtn-solid-ink"] = btnTxt;
+  }
+  if (btnOCol) style["--sbtn-ghost-color"] = btnOCol;
+  if (btnOBg) style["--sbtn-ghost-bg"] = btnOBg;
+  if (btnHBg) style["--sbtn-hover-bg"] = btnHBg;
+  if (btnHTxt) style["--sbtn-hover-ink"] = btnHTxt;
+
   return (
     <div
       className="contents"
@@ -87,6 +268,18 @@ export function SectionLook({ p, children }: { p: Partial<CommonProps>; children
       data-tpx={tpx ? "" : undefined}
       data-bpx={bpx ? "" : undefined}
       data-tgrad={hasTGrad ? "" : undefined}
+      data-sbtn-h={btnH ? "" : undefined}
+      data-sbtn-px={btnPx ? "" : undefined}
+      data-sbtn-fs={btnFs ? "" : undefined}
+      data-sbtn-grad={hasBGrad ? "" : undefined}
+      data-sbtn-ink={btnTxt || hasBGrad ? "" : undefined}
+      data-sbtn-gcol={btnOCol ? "" : undefined}
+      data-sbtn-gbg={btnOBg ? "" : undefined}
+      data-btn-hover={btnHover}
+      data-btn-hbg={btnHBg ? "" : undefined}
+      data-btn-hink={btnHTxt ? "" : undefined}
+      {...scr?.attrs}
+      {...pm?.attrs}
       style={style as CSSProperties}
     >
       {children}
@@ -157,6 +350,8 @@ export function Shell({ p, children, className = "", label }: { p: Partial<Commo
           } as CSSProperties)
         : {};
 
+  const minH = p.height !== "screen" && typeof p.minHeightPx === "number" && p.minHeightPx > 0 ? Math.max(80, Math.min(1600, p.minHeightPx)) : undefined;
+
   return (
     <section
       data-section={label}
@@ -169,12 +364,13 @@ export function Shell({ p, children, className = "", label }: { p: Partial<Commo
         background: hasGradient ? `linear-gradient(${gAngle}deg, ${gFrom}, ${gTo})` : "var(--sbg)",
         color: "var(--t)",
         ...mediaReadableVars,
-        ...(p.height === "screen" ? { minHeight: "var(--vh, 100svh)" } : null),
+        ...(p.height === "screen" ? { minHeight: "var(--vh, 100svh)" } : minH ? { minHeight: `${minH}px` } : null),
+        ...(boxWidthVar(p) ? { "--cw": boxWidthVar(p) } : null),
       } as CSSProperties}
-      className={`relative ${hasGradient || hasPhotoOrVideo ? "isolate overflow-hidden" : ""} ${p.height === "screen" ? "flex flex-col justify-center" : ""} ${className}`}
+      className={`relative ${hasGradient || hasPhotoOrVideo ? "isolate overflow-hidden" : ""} ${p.height === "screen" || minH ? "flex flex-col justify-center" : ""} ${className}`}
     >
       {hasPhotoOrVideo ? (
-        <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+        <div aria-hidden data-bgm className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
           {mediaType === "video" ? (
             <video src={mediaSrc} muted loop playsInline autoPlay className="h-full w-full object-cover" />
           ) : (
@@ -216,6 +412,7 @@ export function Button({ children, ghost = false, style }: { children: ReactNode
   return (
     <span
       data-btn
+      data-btn-kind={ghost ? "ghost" : "solid"}
       style={{ borderRadius: "var(--rb)", ...style }}
       className={
         ghost

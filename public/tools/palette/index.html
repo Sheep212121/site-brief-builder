@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>D.M studio</title>
+<style>
+:root{--bg:#0e1116;--panel:#161b22;--line:#262d38;--tx:#e6edf3;--mu:#8b97a6;--ac:#f2a65a;--ok:#5ad19a;--ease:cubic-bezier(.23,1,.32,1)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--tx);font:14px/1.5 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;height:100vh;display:grid;grid-template-columns:300px 1fr 280px;grid-template-rows:auto 1fr;overflow:hidden}
+header{grid-column:1/4;display:flex;gap:12px;align-items:center;padding:10px 18px;border-bottom:1px solid var(--line)}
+header h1{font-size:16px}header a{color:var(--mu);font-size:12px;text-decoration:none}header .s{margin-left:auto;color:var(--ok);font-size:12px}
+section{overflow:auto;padding:14px}
+.l{border-right:1px solid var(--line);background:var(--panel)}.r{border-left:1px solid var(--line);background:var(--panel)}
+h2{font-size:12px;color:var(--mu);letter-spacing:.06em;margin:14px 0 8px;font-weight:600}h2:first-child{margin-top:0}
+input[type=search],input[type=text],select{background:var(--bg);border:1px solid var(--line);color:var(--tx);border-radius:8px;padding:6px 10px;font:inherit;width:100%;outline:none}
+.tabs{display:flex;gap:6px;margin-bottom:10px}.tab{flex:1;text-align:center;padding:5px;border:1px solid var(--line);border-radius:8px;cursor:pointer;color:var(--mu);font-size:12px}.tab.on{background:var(--ac);color:#1b1206;border-color:var(--ac);font-weight:600}
+.site{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid transparent;border-radius:8px;cursor:pointer}.site:hover{background:#1d2430}.site.on{border-color:var(--ac)}
+.site b{flex:1;font-weight:500;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mini{display:flex}.mini i{width:14px;height:14px;display:block;border:1px solid #0006}.mini i:first-child{border-radius:4px 0 0 4px}.mini i:last-child{border-radius:0 4px 4px 0}
+.list{display:flex;flex-direction:column;gap:2px;margin-top:8px}
+.pool{display:flex;flex-wrap:wrap;gap:6px}.pool i{width:34px;height:34px;border-radius:8px;border:1px solid #fff2;cursor:pointer;display:block;transition:transform .2s var(--ease)}.pool i:hover{transform:scale(1.12)}
+.drop{border:1px dashed var(--line);border-radius:10px;padding:18px;text-align:center;color:var(--mu);cursor:pointer;font-size:13px}.drop:hover{border-color:var(--ac)}
+.roles{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.role{border:1px solid var(--line);border-radius:10px;overflow:hidden;cursor:pointer;background:var(--panel)}.role.on{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac)}
+.role .c{height:64px;position:relative}.role .c input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.role .m{padding:5px 8px;font-size:11px;color:var(--mu)}.role .m code{display:block;color:var(--tx);font:12px ui-monospace,Consolas,monospace;cursor:copy}
+.btn{background:var(--ac);color:#1b1206;border:0;border-radius:8px;padding:7px 12px;font-weight:600;cursor:pointer;font-size:13px}.btn.g{background:#232b38;color:var(--tx)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.vars{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.var{border:1px solid var(--line);border-radius:10px;overflow:hidden;cursor:pointer}.var:hover{border-color:var(--ac)}
+.var .t{display:flex;height:40px}.var .t i{flex:1}.var span{display:block;padding:4px 8px;font-size:11px;color:var(--mu)}
+.prev{border-radius:14px;padding:26px;margin-top:8px;border:1px solid var(--line);transition:background .3s}
+.prev h3{font-size:34px;line-height:1.1;letter-spacing:-.02em}.prev p{margin:8px 0 14px;max-width:420px}
+.prev .b{display:inline-block;padding:9px 18px;border-radius:99px;font-weight:700;margin-right:8px}
+.prev .cd{display:inline-block;padding:12px 16px;border-radius:12px;margin-top:14px;margin-right:8px;font-size:13px}.prev .tg{display:inline-block;font-size:12px;padding:2px 10px;border-radius:99px;margin-top:14px}
+.ct{display:grid;grid-template-columns:1fr auto auto;gap:4px 10px;font-size:13px;align-items:center}
+.bd{font-size:11px;padding:1px 7px;border-radius:5px}.bd.ok{background:#16382a;color:var(--ok)}.bd.mid{background:#3a2e12;color:#f0c050}.bd.no{background:#3d1a1a;color:#f07070}
+.saved{display:flex;flex-direction:column;gap:6px}.sv{display:flex;align-items:center;gap:8px;padding:6px;border:1px solid var(--line);border-radius:8px;cursor:pointer}.sv:hover{border-color:var(--ac)}.sv .mini i{width:18px;height:18px}.sv u{margin-left:auto;color:var(--mu);text-decoration:none}
+.toast{position:fixed;bottom:20px;left:50%;transform:translate(-50%,20px);background:var(--ok);color:#06210f;padding:8px 14px;border-radius:8px;font-weight:600;opacity:0;transition:all .3s var(--ease);pointer-events:none}.toast.on{opacity:1;transform:translate(-50%,0)}
+label.k{font-size:12px;color:var(--mu);display:block;margin:6px 0 4px}
+</style></head><body>
+<header><h1>配色神器</h1><a href="../picker/">← 动效选择器</a><a href="../studio/">编辑器 →</a><span class="s" id="sync"></span></header>
+<section class="l">
+  <div class="tabs"><div class="tab on" data-tab="lib">网站库</div><div class="tab" data-tab="img">图片取色</div><div class="tab" data-tab="base">基色</div></div>
+  <div id="p-lib"><input type="search" id="q" placeholder="搜索网站…"><div class="list" id="sites"></div></div>
+  <div id="p-img" hidden><label class="drop" id="drop">点击或拖入一张图（Pinterest 截图、海报、照片）<input type="file" id="file" accept="image/*" hidden></label><canvas id="cv" hidden></canvas></div>
+  <div id="p-base" hidden><label class="k">基色</label><input type="color" id="base" value="#ff6a3d" style="width:100%;height:42px;border:0;background:none"><label class="k">和谐方式</label>
+    <select id="harm"><option value="comp">互补</option><option value="ana">邻近</option><option value="tri">三角</option><option value="split">分裂互补</option><option value="mono">单色</option></select><div class="row"><button class="btn g" id="rand">随机一个</button></div></div>
+</section>
+<section>
+  <h2>取到的颜色（点一个色，会赋给下面选中的角色）</h2><div class="pool" id="pool"></div>
+  <h2>当前配色（点角色再点上面的色，或直接点色块自己选）</h2><div class="roles" id="roles"></div>
+  <div class="row"><button class="btn" id="toEd">套用到编辑器</button><button class="btn g" id="cpCss">复制 CSS 变量</button><button class="btn g" id="cpJson">复制 JSON</button><button class="btn g" id="fix">修正对比度</button><button class="btn g" id="save">保存这套</button><button class="btn g" id="flip">深浅反转</button></div>
+  <h2>自动方案（点一套采用）</h2><div class="vars" id="vars"></div>
+  <h2>预览与对比度</h2><div class="prev" id="prev"></div><div class="ct" id="ct" style="margin-top:12px"></div>
+</section>
+<section class="r"><h2>已保存的配色</h2><div class="saved" id="saved"></div></section>
+<div class="toast" id="toast"></div>
+<script src="../picker/data.js"></script>
+<script>
+const $ = (s) => document.querySelector(s), LIB = window.LIB || [];
+const ROLES = [['bg', '背景'], ['surface', '卡片'], ['fg', '文字'], ['muted', '次要字'], ['accent', '强调'], ['accent2', '辅助']];
+const ls = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || d); } catch (e) { return JSON.parse(d); } };
+const st = { pool: [], pal: null, role: 'accent', saved: ls('palettes', '[]') };
+// ---- colour math
+const h2r = (h) => { h = h.replace('#', ''); if (h.length === 3) h = [...h].map((c) => c + c).join(''); return [0, 2, 4].map((i) => parseInt(h.substr(i, 2), 16)); };
+const r2h = (c) => '#' + c.map((v) => Math.round(Math.min(255, Math.max(0, v))).toString(16).padStart(2, '0')).join('');
+function r2hsl([r, g, b]) { r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2; let h = 0, s = 0; if (mx !== mn) { const d = mx - mn; s = l > .5 ? d / (2 - mx - mn) : d / (mx + mn); h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; } return [h, s, l]; }
+function hsl2r([h, s, l]) { h = ((h % 360) + 360) % 360; const c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = l - c / 2; const [r, g, b] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x]; return [(r + m) * 255, (g + m) * 255, (b + m) * 255]; }
+const hsl = (hex) => r2hsl(h2r(hex)), fromHsl = (h, s, l) => r2h(hsl2r([h, Math.min(1, Math.max(0, s)), Math.min(1, Math.max(0, l))]));
+const lum = (hex) => { const [r, g, b] = h2r(hex).map((v) => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
+const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+const mix = (a, b, t) => r2h(h2r(a).map((v, i) => v + (h2r(b)[i] - v) * t));
+const dist = (a, b) => { const x = h2r(a), y = h2r(b); return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]); };
+const onC = (bg) => (cr(bg, '#ffffff') >= cr(bg, '#111111') ? '#ffffff' : '#111111');
+const parseCss = (c) => { const m = /rgba?\(([^)]+)\)/.exec(c); if (!m) return /^#/.test(c) ? c : null; const p = m[1].split(',').map(Number); if (p.length > 3 && p[3] < .9) return null; return r2h(p.slice(0, 3)); };
+function dedupe(list, th = 26) { const out = []; list.forEach((c) => { if (c && !out.some((o) => dist(o, c) < th)) out.push(c); }); return out; }
+// ---- generate
+function gen(pool, o = {}) {
+  pool = dedupe(pool); if (!pool.length) pool = ['#111111', '#ffffff', '#ff6a3d'];
+  const sat = (c) => { const [, s, l] = hsl(c); return s * (1 - Math.abs(2 * l - 1)); };
+  const chroma = [...pool].sort((a, b) => sat(b) - sat(a));
+  let accent = chroma[0] && sat(chroma[0]) > .12 ? chroma[0] : '#ff6a3d';
+  const ah = hsl(accent)[0];
+  let accent2 = chroma.find((c) => sat(c) > .12 && c !== accent && Math.min(Math.abs(hsl(c)[0] - ah), 360 - Math.abs(hsl(c)[0] - ah)) > 35) || fromHsl(ah + 150, .55, .6);
+  if (o.swap) [accent, accent2] = [accent2, accent];
+  const dark = o.dark ?? (pool.length ? lum(pool[0]) < .35 : true), ahh = hsl(accent)[0];
+  const neutrals = pool.filter((c) => sat(c) < .2);
+  let bg = o.mono ? fromHsl(ahh, .3, dark ? .07 : .96) : (neutrals.find((c) => dark ? lum(c) < .12 : lum(c) > .75) || fromHsl(ahh, .12, dark ? .07 : .96));
+  if (dark && lum(bg) > .2) bg = fromHsl(ahh, .12, .07); if (!dark && lum(bg) < .6) bg = fromHsl(ahh, .12, .96);
+  const fg = neutrals.find((c) => cr(c, bg) >= 10) || (dark ? '#f4f4f2' : '#16161a');
+  const surface = mix(bg, dark ? '#ffffff' : '#000000', dark ? .07 : .04), muted = mix(fg, bg, .45);
+  if (cr(accent, bg) < 3) accent = fromHsl(hsl(accent)[0], hsl(accent)[1], dark ? Math.max(hsl(accent)[2], .6) : Math.min(hsl(accent)[2], .42));
+  return { bg, surface, fg, muted, accent, accent2 };
+}
+function harmony(base, kind) { const [h, s, l] = hsl(base), S = Math.max(s, .5); const a2 = { comp: h + 180, ana: h + 30, tri: h + 120, split: h + 150, mono: h }[kind]; const pool = [base, fromHsl(a2, kind === 'mono' ? S * .6 : S, kind === 'mono' ? Math.min(.85, l + .25) : l)]; if (kind === 'tri') pool.push(fromHsl(h + 240, S, l)); if (kind === 'split') pool.push(fromHsl(h + 210, S, l)); return pool; }
+// ---- render
+const toast = (t) => { const e = $('#toast'); e.textContent = t; e.classList.add('on'); setTimeout(() => e.classList.remove('on'), 1300); };
+const copy = (t, m) => navigator.clipboard.writeText(t).then(() => toast(m || '已复制 ' + t));
+function setPool(list, opts) { st.pool = dedupe(list).slice(0, 14); st.pal = gen(st.pool, opts); draw(); }
+function draw() {
+  $('#pool').innerHTML = st.pool.map((c) => `<i style="background:${c}" data-c="${c}" title="${c}"></i>`).join('') || '<span style="color:var(--mu)">从左边选一个网站 / 上传图片 / 选基色</span>';
+  $('#roles').innerHTML = ROLES.map(([k, n]) => `<div class="role ${st.role === k ? 'on' : ''}" data-r="${k}"><div class="c" style="background:${st.pal[k]}"><input type="color" value="${st.pal[k]}" data-ci="${k}"></div><div class="m">${n}<code data-cp="${st.pal[k]}">${st.pal[k]}</code></div></div>`).join('');
+  const P = st.pal, V = [['深色', gen(st.pool, { dark: true })], ['浅色', gen(st.pool, { dark: false })], ['强调互换', gen(st.pool, { swap: true, dark: lum(P.bg) < .35 })], ['单色', gen(st.pool, { mono: true, dark: lum(P.bg) < .35 })]];
+  $('#vars').innerHTML = V.map(([n, p], i) => `<div class="var" data-v="${i}"><div class="t">${ROLES.map(([k]) => `<i style="background:${p[k]}"></i>`).join('')}</div><span>${n}</span></div>`).join(''); st.V = V;
+  const bt = onC(P.accent);
+  $('#prev').style.background = P.bg; $('#prev').style.color = P.fg;
+  $('#prev').innerHTML = `<h3>Design that<br><span style="color:${P.accent}">moves</span> people.</h3><p style="color:${P.muted}">这是配色预览：标题、次要文字、按钮、卡片和标签都用当前这一套。</p><span class="b" style="background:${P.accent};color:${bt}">Get started</span><span class="b" style="border:1.5px solid ${P.accent2};color:${P.accent2}">Learn more</span><br><span class="cd" style="background:${P.surface}">Card · <span style="color:${P.muted}">surface</span></span><span class="cd" style="background:${P.surface};border-left:4px solid ${P.accent2}">Accent 2</span><span class="tg" style="background:${P.accent2};color:${onC(P.accent2)}">tag</span>`;
+  const rows = [['文字 / 背景', P.fg, P.bg, 4.5], ['次要字 / 背景', P.muted, P.bg, 3], ['强调 / 背景', P.accent, P.bg, 3], ['按钮字 / 强调', bt, P.accent, 4.5], ['辅助 / 背景', P.accent2, P.bg, 3]];
+  $('#ct').innerHTML = rows.map(([n, a, b, need]) => { const v = cr(a, b); const k = v >= 7 ? ['ok', 'AAA'] : v >= 4.5 ? ['ok', 'AA'] : v >= 3 ? ['mid', '仅大字'] : ['no', '太低']; return `<span>${n}</span><b>${v.toFixed(1)}:1</b><span class="bd ${k[0]}">${k[1]}</span>`; }).join('');
+  $('#saved').innerHTML = st.saved.map((p, i) => `<div class="sv" data-sv="${i}"><span class="mini">${ROLES.map(([k]) => `<i style="background:${p[k]}"></i>`).join('')}</span><u data-del="${i}">✕</u></div>`).join('') || '<div style="color:var(--mu);font-size:13px">还没有。点“保存这套”。</div>';
+}
+function sites() {
+  const q = $('#q').value.toLowerCase();
+  $('#sites').innerHTML = LIB.filter((i) => i.kind === 'site' && i.colors && i.name.toLowerCase().includes(q)).map((i) => { const cs = dedupe(i.colors.map(parseCss)).slice(0, 6); return `<div class="site" data-s="${i.id}"><b>${i.name}</b><span class="mini">${cs.map((c) => `<i style="background:${c}"></i>`).join('')}</span></div>`; }).join('');
+}
+// ---- image extraction
+function fromImage(img) {
+  const cv = $('#cv'), c = cv.getContext('2d', { willReadFrequently: true }); cv.width = cv.height = 64; c.drawImage(img, 0, 0, 64, 64);
+  const d = c.getImageData(0, 0, 64, 64).data, bk = new Map();
+  for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 200) continue; const k = (d[i] >> 4) << 8 | (d[i + 1] >> 4) << 4 | d[i + 2] >> 4; const e = bk.get(k) || [0, 0, 0, 0]; e[0] += d[i]; e[1] += d[i + 1]; e[2] += d[i + 2]; e[3]++; bk.set(k, e); }
+  const arr = [...bk.values()].map(([r, g, b, n]) => { const c = r2h([r / n, g / n, b / n]); const [, s] = r2hsl([r / n, g / n, b / n]); return [c, n * (1 + s * 1.2)]; }).sort((a, b) => b[1] - a[1]).map((x) => x[0]);
+  setPool(dedupe(arr, 40).slice(0, 10));
+}
+function loadFile(f) { if (!f) return; const u = URL.createObjectURL(f), im = new Image(); im.onload = () => { fromImage(im); URL.revokeObjectURL(u); }; im.src = u; }
+// ---- events
+document.addEventListener('click', (e) => {
+  const t = e.target;
+  if (t.dataset.tab) { document.querySelectorAll('.tab').forEach((x) => x.classList.toggle('on', x === t)); ['lib', 'img', 'base'].forEach((k) => ($('#p-' + k).hidden = k !== t.dataset.tab)); if (t.dataset.tab === 'base') baseGo(); return; }
+  const s = t.closest('[data-s]'); if (s) { const i = LIB.find((x) => x.id === s.dataset.s); document.querySelectorAll('.site').forEach((x) => x.classList.toggle('on', x === s)); const cs = (i.colors || []).map(parseCss); setPool(cs, { dark: cs[0] ? lum(cs[0]) < .35 : true }); return; }
+  if (t.dataset.c) { st.pal[st.role] = t.dataset.c; draw(); return; }
+  if (t.dataset.cp) { e.stopPropagation(); copy(t.dataset.cp); return; }
+  if (t.dataset.del) { st.saved.splice(+t.dataset.del, 1); persist(); draw(); return; }
+  const sv = t.closest('[data-sv]'); if (sv) { st.pal = { ...st.saved[+sv.dataset.sv] }; draw(); return; }
+  const v = t.closest('[data-v]'); if (v) { st.pal = { ...st.V[+v.dataset.v][1] }; draw(); return; }
+  const r = t.closest('[data-r]'); if (r && !t.dataset.ci) { st.role = r.dataset.r; draw(); return; }
+  if (t.id === 'cpCss') copy(':root{\n' + ROLES.map(([k]) => `  --${k === 'accent2' ? 'accent-2' : k}: ${st.pal[k]};`).join('\n') + '\n}', '已复制 CSS 变量');
+  if (t.id === 'cpJson') copy(JSON.stringify(st.pal, null, 2), '已复制 JSON');
+  if (t.id === 'save') { st.saved.unshift({ ...st.pal }); st.saved = st.saved.slice(0, 40); persist(); draw(); toast('已保存'); }
+  if (t.id === 'flip') { st.pal = gen(st.pool, { dark: lum(st.pal.bg) > .35 }); draw(); }
+  if (t.id === 'fix') { const P = st.pal, dk = lum(P.bg) < .35; ['fg', 'muted', 'accent'].forEach((k) => { const need = k === 'fg' ? 7 : k === 'muted' ? 4.5 : 3.5; let c = P[k], g = 0; while (cr(c, P.bg) < need && g++ < 40) { const [h, s, l] = hsl(c); c = fromHsl(h, s, l + (dk ? .02 : -.02)); } P[k] = c; }); draw(); toast('已把低对比的色拉到可读'); }
+  if (t.id === 'toEd') { localStorage.setItem('palette', JSON.stringify(st.pal)); window.open('../studio/index.html?pal=' + ROLES.map(([k]) => st.pal[k].slice(1)).join('-'), '_blank'); }
+  if (t.id === 'rand') { $('#base').value = fromHsl(Math.random() * 360, .7, .55); baseGo(); }
+  if (t.id === 'drop') $('#file').click();
+});
+document.addEventListener('input', (e) => { if (e.target.dataset.ci) { st.pal[e.target.dataset.ci] = e.target.value; st.role = e.target.dataset.ci; draw(); } });
+$('#q').addEventListener('input', sites);
+$('#file').onchange = (e) => loadFile(e.target.files[0]);
+['dragover', 'drop'].forEach((n) => $('#drop').addEventListener(n, (e) => { e.preventDefault(); if (n === 'drop') loadFile(e.dataTransfer.files[0]); }));
+document.addEventListener('paste', (e) => { const f = [...(e.clipboardData?.files || [])].find((x) => x.type.startsWith('image/')); if (f) { document.querySelector('[data-tab=img]').click(); loadFile(f); } });
+function baseGo() { const b = $('#base').value; setPool(harmony(b, $('#harm').value), { dark: true }); }
+$('#base').oninput = baseGo; $('#harm').onchange = baseGo;
+const SERVED = location.protocol.startsWith('http');
+function persist() { localStorage.setItem('palettes', JSON.stringify(st.saved)); if (SERVED) fetch('/api/palettes', { method: 'POST', body: JSON.stringify(st.saved) }).then(() => ($('#sync').textContent = '已保存到 palettes.json')).catch(() => {}); }
+if (SERVED) fetch('/api/palettes').then((r) => r.json()).then((a) => { if (Array.isArray(a) && a.length && !st.saved.length) { st.saved = a; draw(); } }).catch(() => {});
+st.pal = gen([]); sites(); draw();
+</script></body></html>

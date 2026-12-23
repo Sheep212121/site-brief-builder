@@ -1,9 +1,12 @@
-import { businessTypes, goals, moods, spacings, textSizes, textScale, labelOf, radiusOf, borderPx, widthPx, gapPx, fontCategories, motions, hovers, resolveFonts, resolvePalette, spacingPx, fontPairs, inkOn, normalizeHex, type Brief } from "./brief";
+import { addonOf, quote as priceQuote, quoteText, sectionEffect, sectionLook } from "./pricing";
+import { businessTypes, goals, moods, spacings, textSizes, textScale, labelOf, radiusOf, borderPx, widthPx, gapPx, fontCategories, motions, hovers, resolveFonts, resolvePalette, spacingPx, fontPairs, inkOn, normalizeHex, otherNotesLines, type Brief } from "./brief";
 import { sectionMeta, variantOf } from "./sections-meta";
 import { industryPresets, styleById, visualStyles } from "./visual-styles";
 import type { SitePage } from "./store";
 import { attachmentsOf, zipPath } from "./assets";
 import { describeLinks } from "./navlinks";
+import { boxWidthVar, PARTS } from "@/components/sections/shared";
+import { formFields } from "@/components/sections/elements";
 
 type Props = Record<string, unknown>;
 
@@ -175,6 +178,10 @@ function contentLines(type: string, p: Props): string[] {
           e.fontWeight ? `weight ${e.fontWeight}` : "",
           normalizeHex(str(e.color)) ? `colour ${normalizeHex(str(e.color))}` : "",
           normalizeHex(str(e.bgColor)) ? `box bg ${normalizeHex(str(e.bgColor))}` : "",
+          normalizeHex(str(e.borderColor)) ? `border ${normalizeHex(str(e.borderColor))}` : "",
+          e.hoverEffect ? `hover ${e.hoverEffect}` : "",
+          normalizeHex(str(e.hoverBg)) ? `hover bg ${normalizeHex(str(e.hoverBg))}` : "",
+          normalizeHex(str(e.hoverColor)) ? `hover text ${normalizeHex(str(e.hoverColor))}` : "",
           gFrom && gTo ? `${grad?.target ?? "gradient"} ${gFrom} -> ${gTo} (${grad?.angle ?? 135}deg)` : "",
           typeof e.radius === "number" ? `${e.radius}px radius` : "",
           typeof e.padding === "number" && e.padding > 0 ? `${e.padding}px padding` : "",
@@ -207,6 +214,20 @@ function contentLines(type: string, p: Props): string[] {
           case "map":
             out.push(`${n} Map${wNote || ", wide"}${sNote}: embed a map of ${quote(e.text) || "the business address"} (OpenStreetMap or Google Maps embed)`);
             break;
+          case "form": {
+            const fl = formFields(e.fields)
+              .map((f) => `${f.label}${f.type === "select" ? ` (dropdown: ${f.options.join(" / ")})` : f.type === "check" ? " (tick box)" : f.type === "long" ? " (big text box)" : f.type !== "text" ? ` (${f.type})` : ""}${f.required ? " *required" : ""}`)
+              .join("; ");
+            const formLook = [
+              e.cols === 1 ? "one column" : "two columns",
+              e.fieldSize === "s" ? "small boxes" : e.fieldSize === "l" ? "large boxes" : "",
+              e.btnFull ? "full-width send button" : "",
+              e.logo === "site" ? `site logo on top${e.logoPx ? ` (${e.logoPx}px tall)` : ""}` : e.logo === "file" ? `logo on top: ${file ? zipPath(file) : "the client's logo"}${e.logoPx ? ` (${e.logoPx}px tall)` : ""}` : "",
+              str(e.formTitle) ? `title ${quote(e.formTitle)}` : "",
+            ].filter(Boolean).join(", ");
+            out.push(`${n} Form${e.style === "plain" ? "" : " in a card"}${wNote || ", wide"}${sNote} (${formLook}): fields ${fl || "Name; Email; Message"}. Send button ${quote(e.text) || "\"Send\""}. Answers go to ${str(e.sendTo) || "the client's email"}; show a thank-you message after sending and check required fields before it sends.`);
+            break;
+          }
         }
       });
       break;
@@ -225,10 +246,25 @@ export function describeSection(type: string, p: Props, brief: Brief, n: number)
   ];
   if (p.height === "screen" && type !== "Navbar" && type !== "Footer")
     lines.push("   Height: full screen. At least one screen tall (min-height: 100svh, so phone address bars do not break it), content centred top to bottom. If the content needs more room, the section grows taller; never cut text off or make the section scroll inside itself.");
+  else if (typeof p.minHeightPx === "number" && p.minHeightPx > 0 && type !== "Navbar" && type !== "Footer")
+    lines.push(`   Height: at least ${p.minHeightPx}px tall, content centred vertically.`);
   // This section's own look, over the site's colours, fonts, typography, radius and animation.
   const ownBg = normalizeHex(str(p.bgColor));
   const ownText = normalizeHex(str(p.textColor));
   const ownAccent = normalizeHex(str(p.accentColor));
+  const ownBtnText = normalizeHex(str(p.btnTextColor));
+  const ownBtnGrad = p.btnGradient as { from?: string; to?: string; angle?: number } | undefined;
+  const ownBtnGradFrom = normalizeHex(str(ownBtnGrad?.from));
+  const ownBtnGradTo = normalizeHex(str(ownBtnGrad?.to));
+  const ownBtnOutline = normalizeHex(str(p.btnOutlineColor));
+  const ownBtnOutlineBg = normalizeHex(str(p.btnOutlineBg));
+  const ownBtnHover = str(p.btnHover) && str(p.btnHover) !== "site" ? str(p.btnHover) : "";
+  const ownBtnHoverBg = normalizeHex(str(p.btnHoverBg));
+  const ownBtnHoverText = normalizeHex(str(p.btnHoverText));
+  const ownBtnSize = str(p.btnSize) && str(p.btnSize) !== "site" ? str(p.btnSize) : "";
+  const ownBtnHeight = typeof p.btnHeightPx === "number" && p.btnHeightPx > 0 ? p.btnHeightPx : null;
+  const ownBtnPadX = typeof p.btnPadXPx === "number" && p.btnPadXPx >= 0 ? p.btnPadXPx : null;
+  const ownBtnFont = typeof p.btnFontPx === "number" && p.btnFontPx > 0 ? p.btnFontPx : null;
   const ownFonts = str(p.fonts) ? fontPairs.find((f) => f.value === str(p.fonts)) : undefined;
   const ownFw = str(p.fontWeight) && str(p.fontWeight) !== "site" ? str(p.fontWeight) : "";
   const ownTitlePx = typeof p.titlePx === "number" && p.titlePx > 0 ? p.titlePx : null;
@@ -240,10 +276,34 @@ export function describeSection(type: string, p: Props, brief: Brief, n: number)
   const sectionFiles = attachmentsOf(p);
   const bgFile = typeof p.bgMediaFileId === "string" ? sectionFiles.find((f) => f.id === p.bgMediaFileId) : undefined;
 
-  if (ownBg || ownText || ownAccent || ownFonts || ownFw || ownTitlePx || ownBodyPx || ownRadius !== null || (bgMedia && bgMedia !== "none") || tGrad) {
+  const hasBtnCustom = !!(
+    ownBtnSize ||
+    ownBtnHeight ||
+    ownBtnPadX !== null ||
+    ownBtnFont ||
+    ownBtnText ||
+    (ownBtnGradFrom && ownBtnGradTo) ||
+    ownBtnOutline ||
+    ownBtnOutlineBg ||
+    ownBtnHover ||
+    ownBtnHoverBg ||
+    ownBtnHoverText
+  );
+
+  if (ownBg || ownText || ownAccent || ownFonts || ownFw || ownTitlePx || ownBodyPx || ownRadius !== null || (bgMedia && bgMedia !== "none") || tGrad || hasBtnCustom) {
     const parts = [
       ownBg ? `background ${ownBg} with ${ownText ?? inkOn(ownBg)} text` : ownText ? `text colour ${ownText}` : "",
-      ownAccent ? `buttons and accents ${ownAccent} with ${inkOn(ownAccent)} text on them` : "",
+      ownAccent ? `buttons and accents ${ownAccent} with ${ownBtnText ?? inkOn(ownAccent)} text on them` : ownBtnText ? `solid button text ${ownBtnText}` : "",
+      ownBtnSize ? `button size ${ownBtnSize}` : "",
+      ownBtnHeight ? `button height ${ownBtnHeight}px` : "",
+      ownBtnPadX !== null ? `button horizontal padding ${ownBtnPadX}px` : "",
+      ownBtnFont ? `button font size ${ownBtnFont}px` : "",
+      ownBtnGradFrom && ownBtnGradTo ? `solid button gradient ${ownBtnGradFrom} -> ${ownBtnGradTo} (${ownBtnGrad?.angle ?? 135}deg)` : "",
+      ownBtnOutline ? `outline/frame button border & text ${ownBtnOutline}` : "",
+      ownBtnOutlineBg ? `outline/frame button fill ${ownBtnOutlineBg}` : "",
+      ownBtnHover ? `button hover effect ${ownBtnHover}` : "",
+      ownBtnHoverBg ? `button hover background ${ownBtnHoverBg}` : "",
+      ownBtnHoverText ? `button hover text ${ownBtnHoverText}` : "",
       bgMedia === "gradient" && bgGrad?.from && bgGrad?.to ? `background gradient ${bgGrad.from} -> ${bgGrad.to} (${bgGrad.angle ?? 135}deg)` : "",
       bgMedia === "image" ? `background photo (${bgFile ? zipPath(bgFile) : str(p.bgMediaUrl) || "uploaded photo"}, ${typeof p.bgOverlay === "number" ? p.bgOverlay : 42}% overlay)` : "",
       bgMedia === "video" ? `looping background video (${bgFile ? zipPath(bgFile) : str(p.bgMediaUrl) || "uploaded video"}, ${typeof p.bgOverlay === "number" ? p.bgOverlay : 42}% overlay)` : "",
@@ -256,8 +316,23 @@ export function describeSection(type: string, p: Props, brief: Brief, n: number)
     ].filter(Boolean);
     lines.push(`   This section only: ${parts.join("; ")}. The rest of the site keeps its own styling.`);
   }
-  if (p.motion && p.motion !== "site")
+  const effect = addonOf(sectionEffect(str(p.id), brief) ?? "");
+  const look = sectionLook(p, brief);
+  if (effect) lines.push(`   Special effect for this section: ${effect.label}. ${effect.text} Build this effect here, in place of a simple scroll animation. Show the finished, still state with prefers-reduced-motion, and keep it light on phones.`);
+  else if (look === "video")
+    lines.push(`   Moving background: a muted, looping video behind this section, with an overlay so the text stays easy to read. ${p.videoFrom === "own" ? "The client sends their own clip; leave a clearly named slot for it." : "Use free stock footage that suits this business."} Add a poster image, playsinline, and show only the poster with prefers-reduced-motion.`);
+  else if (look === "static" && brief.motion && brief.motion !== "none" && p.motion !== "none") lines.push("   Animation: none for this section, even if the rest of the site animates.");
+  if (p.motion && p.motion !== "site" && !effect && look !== "video")
     lines.push(p.motion === "none" ? "   Animation: none for this section, even if the rest of the site animates." : `   Animation for this section: ${labelOf(motions, str(p.motion)).toLowerCase()} as it scrolls into view, instead of the site-wide choice.`);
+  const bw = boxWidthVar(p as Record<string, unknown>);
+  if (bw) lines.push(bw === "100%" ? "   Content width: full width, edge to edge (24px side margin), not the site's content width." : `   Content width: at most ${bw} for this section, instead of the site's content width.`);
+  const partMotions = Object.entries((p.parts ?? {}) as Record<string, string>);
+  if (partMotions.length)
+    lines.push(
+      `   Animation for single parts of this section (each plays as that part scrolls into view, overriding the section animation): ${partMotions
+        .map(([part, m]) => `${PARTS.find((x) => x.id === part)?.label.toLowerCase() ?? part}: ${m === "none" ? "stays still" : labelOf(motions, m).toLowerCase()}${m === "stagger" ? " (one after another)" : ""}`)
+        .join("; ")}.`,
+    );
   if (type === "Hero" && p.parallax === "on" && p.variant === "fullbleed")
     lines.push("   Parallax: the background photo moves a little slower than the page while scrolling (a small translateY driven by scroll position, photo scaled up so no edge shows). Off on phones and with prefers-reduced-motion.");
   if (type === "Stats" && p.countUp === "on")
@@ -298,6 +373,8 @@ export function buildPrompt(brief: Brief, pages: SitePage[], target: PromptTarge
     })
     .join("\n\n");
 
+  const features = (brief.addons ?? []).flatMap((id) => addonOf(id) ?? []).filter((a) => a.group !== "Special effects");
+
   const intro =
     target === "elementor"
       ? `You are a senior WordPress + Elementor developer. Build or refine this complete, responsive Elementor Flexbox Container website from the brief below (companion Elementor 0.4 JSON templates and bb-tokens.css are included in the pack under elementor/).`
@@ -317,13 +394,17 @@ export function buildPrompt(brief: Brief, pages: SitePage[], target: PromptTarge
 
 # Project
 - Site name: ${brief.siteName || "(not given)"}
+- Contact: ${[brief.contactName, brief.contactPhone, brief.contactEmail].filter(Boolean).join(", ") || "(not given)"}
 - Logo: ${brief.logo ? `the client's logo file ${zipPath(brief.logo)}. Use it in the navigation bar at about ${brief.logoHeight || 32}px tall and in the footer; do not redraw it${brief.logo.type === "image/gif" ? ". It is an animated GIF; keep the animation" : ""}` : "no logo file. Set the site name as a simple wordmark in the heading font"}.
 - Homepage headline: ${brief.headline || "(from Hero section below)"}
 - Business type: ${labelOf(businessTypes, brief.businessType)}
 - What they do: ${brief.description || "(not given)"}
 - Target audience: ${brief.audience || "(not given)"}
-- Site type: ${brief.siteKind === "landing" ? "one landing page. The menu links scroll down to the matching section on the same page; there are no other pages" : `a basic website with ${pages.length} ${pages.length === 1 ? "page" : "pages"} (${pages.map((p) => p.name).join(", ")}). The menu links go to these pages`}.
+- Site type: ${pages.length <= 1 ? "one landing page. The menu links scroll down to the matching section on the same page; there are no other pages" : `a basic website with ${pages.length} ${pages.length === 1 ? "page" : "pages"} (${pages.map((p) => p.name).join(", ")}). The menu links go to these pages`}.
 - Main goal of the site: ${labelOf(goals, brief.goal)}. Every page should guide visitors toward this.
+
+# Package and price (Malaysia, RM)
+${quoteText(priceQuote(brief, pages), (id) => labelOf(motions, id))}
 
 # Visual style
 - Visual direction: ${styleSpec.label} (${styleSpec.describe})${shortlistedNames.length > 1 ? `\n- Other shortlisted styles compared: ${shortlistedNames.join(", ")}` : ""}
@@ -339,19 +420,20 @@ export function buildPrompt(brief: Brief, pages: SitePage[], target: PromptTarge
 - Animation: ${brief.motion && brief.motion !== "none" ? `${labelOf(motions, brief.motion).toLowerCase()} as each section scrolls into view, short and subtle (300 to 500ms)` : "none on scroll"}. Hover: ${brief.hover && brief.hover !== "none" ? (hovers.find((h) => h.value === brief.hover)?.hint ?? brief.hover).toLowerCase() : "colour change only"}.
 - Default section spacing: ${labelOf(spacings, brief.spacing)} (${spacingPx[brief.spacing]}px top and bottom) unless a section says otherwise.
 - Scrolling: ${brief.snap === "on" ? "one section per screen on tablet and desktop. Use CSS scroll snap (scroll-snap-type: y proximity on the page, scroll-snap-align: start on each section), never a scroll-jacking script, so the mouse wheel, keyboard and screen readers still work. Below 768px wide, turn snapping off and let the page scroll freely. If the menu bar is sticky, add scroll-padding-top equal to its height so it does not cover the top of each section." : "free, like most sites. Sections marked full screen are one screen tall but do not snap."}
-${brief.mustHave.trim() ? `- Must have: ${brief.mustHave.trim()}\n` : ""}${brief.avoid.trim() ? `- Avoid: ${brief.avoid.trim()}\n` : ""}${elementorBlock}
+${brief.studioScene ? `- Page scene made in the editor: ${brief.studioScene.layers} layers in ${brief.studioScene.scenes} scene(s), saved in brief.json under brief.studioScene (open it in the D.M studio editor with Import)\n` : ""}${brief.referenceMotions?.length ? `- Motion references the client likes (study how these animate; not part of the price): ${brief.referenceMotions.map((m) => `${m.name} (${m.url})`).join("; ")}\n` : ""}${brief.mustHave.trim() ? `- Must have: ${brief.mustHave.trim()}\n` : ""}${brief.avoid.trim() ? `- Avoid: ${brief.avoid.trim()}\n` : ""}${otherNotesLines(brief).map((l) => `- Client also asked for: ${l}
+`).join("")}${brief.orderNotes?.trim() ? `- Additional client requests / notes: ${brief.orderNotes.trim()}\n` : ""}${elementorBlock}
 # Content and images
 - ${content}
 - ${images}${marked ? "\n- Marked words: text written **like this** is bold, text written ==like this== is highlighted with a soft band of the accent colour behind the words, and text written __like this__ is underlined in the accent colour. Show the words without the marks." : ""}${hasFiles ? "\n- The client attached their own photos and videos to some sections (in the assets folder). Use them where each section says." : ""}
 ${refs.length ? `\n# Reference sites the client likes\n${refs.map((r) => `- ${r.url.trim()}${r.likes.trim() ? `: likes ${r.likes.trim()}` : ""}`).join("\n")}\n` : ""}
-# Pages and sections
+${features.length ? `# Extra features to build\n${features.map((a) => `- ${a.label}: ${a.text}`).join("\n")}\n\n` : ""}# Pages and sections
 ${pageBlocks}
 
 # Technical rules
 - Mobile-first and responsive from 375px to 1440px, with one breakpoint at 768px. Multi-column layouts collapse to one column on phones. The phone images in the pack show the intended phone layout.
 - Semantic HTML, one h1 per page, alt text on every image, WCAG AA colour contrast.
 - Keep the navigation bar and footer consistent across all pages.
-- Motion only as described under Visual style. Respect prefers-reduced-motion.
+- Motion only as described under Visual style and in each section. A section's own animation, video or effect wins over the site-wide choice. Respect prefers-reduced-motion.
 - Fast loading: optimised images, no unnecessary libraries.
 
 When finished, list any assumptions you made.`;
@@ -359,11 +441,18 @@ When finished, list any assumptions you made.`;
 
 /** The machine-readable version of the same brief. */
 export function buildSpec(brief: Brief, pages: SitePage[], version: number) {
+  // Sections get new ids when a brief is opened again, so an effect points at its section by place: "@page.section".
+  const places = new Map(pages.flatMap((p, i) => ((p.data.content ?? []) as { props: Props }[]).map((c, j) => [String(c.props.id), `@${i}.${j}`] as const)));
+  const fxSections = brief.fxSections && Object.fromEntries(Object.entries(brief.fxSections).map(([fx, ids]) => [fx, ids.flatMap((id) => places.get(id) ?? [])]));
   return {
     schema: "site-brief/1",
     version,
     createdAt: new Date().toISOString(),
-    brief: { ...brief, logo: brief.logo ? { ...brief.logo, file: zipPath(brief.logo) } : null },
+    brief: { ...brief, fxSections, logo: brief.logo ? { ...brief.logo, file: zipPath(brief.logo) } : null },
+    quote: (() => {
+      const q = priceQuote(brief, pages);
+      return { currency: "MYR", package: { id: q.pkg.id, label: q.pkg.label, price: q.pkg.price, pagesIncluded: q.pkg.pages, sectionsIncluded: q.pkg.sections }, pages: q.pages, sections: q.sections, extraPages: q.extraPages, extraPagesTotal: q.extraPagesTotal, extraSections: q.extraSections, extraSectionsTotal: q.extraSectionsTotal, animations: q.animations, animationsTotal: q.animationsTotal, sectionLooks: q.looks, sectionLooksTotal: q.looksTotal, total: q.total, priceConfirmed: q.priceConfirmed };
+    })(),
     theme: { palette: resolvePalette(brief), fonts: resolveFonts(brief), textSize: brief.textSize, radiusPx: radiusOf(brief), buttonShape: brief.buttonShape, borderPx: borderPx[brief.border] ?? 0, contentWidthPx: widthPx[brief.width] ?? 1120, sidePaddingPx: 24, gapPx: gapPx[brief.gap] ?? 24, sectionSpacingPx: spacingPx[brief.spacing], motion: brief.motion, hover: brief.hover },
     pages: pages.map((p) => ({
       name: p.name,
@@ -402,6 +491,7 @@ export function buildPlainDesignBrief(brief: Brief, pages: SitePage[]): string {
 
   return [
     `Company: ${brief.siteName || "Forma Atelier"}`,
+    `Contact: ${[brief.contactName, brief.contactPhone, brief.contactEmail].filter(Boolean).join(", ") || "Not given"}`,
     `Industry: ${preset?.label ?? labelOf(businessTypes, brief.businessType)}`,
     `Final style: ${spec.label} (${spec.describe})`,
     `Headline: ${brief.headline || "Space for better living."}`,

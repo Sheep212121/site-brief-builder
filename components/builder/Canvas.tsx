@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState, type RefObject } from "react";
-import { ArrowUp, ArrowDown, CopySimple, Trash, MagnifyingGlass, DotsSixVertical, PencilSimple, ImageSquare, FrameCorners, CaretDoubleUp, CaretDoubleDown } from "@phosphor-icons/react";
-import { sectionMeta, type SectionMeta } from "@/lib/sections-meta";
-import { defaultFreeBox, elementKinds, kindMeta, type El, type ElKind } from "@/components/sections/elements";
+import { ArrowUp, ArrowDown, CopySimple, Trash, DotsSixVertical, PencilSimple, ImageSquare, FrameCorners, CaretUp, CaretDown, StackSimple, CaretDoubleDown, TextAa, TextB, Layout, Sparkle } from "@phosphor-icons/react";
+import { animationPrice, rm, sectionMotion, sectionMotionChoices } from "@/lib/pricing";
+import { sectionMeta } from "@/lib/sections-meta";
+import { defaultFreeBox, elementKinds, kindMeta, layerOrder, type El, type ElKind, type LayerMove } from "@/components/sections/elements";
 import { Thumb } from "@/components/editor/fields";
 import { cx } from "@/components/ui";
 
@@ -11,6 +12,11 @@ import { cx } from "@/components/ui";
 // in the panel beside, and drag sections or single elements in from the bar on the left.
 
 type Block = { type: string; props: Record<string, unknown> & { id: string } };
+
+/** Starting text size in px when an element has no size of its own, so the toolbar can step from it. */
+/** Text that grows with its corner handles, as in Canva: dragging a corner changes the text size too. */
+const isTextKind = (el: El | undefined) => !!el && (el.kind === "heading" || el.kind === "text" || el.kind === "button");
+const baseSize = (el: El) => (el.kind === "heading" ? (el.style === "large" ? 48 : el.style === "small" ? 24 : 32) : el.kind === "button" ? 15 : 17);
 export type Box = { top: number; left: number; width: number; height: number };
 
 /** What is being dragged: a new section or element from the bar, a section, or a free element already on the page. */
@@ -150,89 +156,38 @@ export function startDrag(e: React.PointerEvent, item: DragItem, immediate = fal
 // ---------------------------------------------------------------------------------------------
 // The bar of things to drag in.
 
-export function AddRail({ onAddSection, onAddElement, onAddFreeCanvas }: { onAddSection: (type: string) => void; onAddElement: (kind: ElKind) => void; onAddFreeCanvas?: () => void }) {
-  const [tab, setTab] = useState<"elements" | "sections">("elements");
-  const [query, setQuery] = useState("");
+/** The elements a client can drag onto the page or click to add, shown in the left panel. */
+export function ElementsPalette({ onAddElement, onAddFreeCanvas }: { onAddElement: (kind: ElKind) => void; onAddFreeCanvas?: () => void }) {
   const start = (item: DragItem) => (e: React.PointerEvent) => startDrag(e, item);
-  const q = query.trim().toLowerCase();
-  const sections = (Object.entries(sectionMeta) as [string, SectionMeta][]).filter(([, m]) => !q || `${m.label} ${m.purpose}`.toLowerCase().includes(q));
-
   return (
-    <aside aria-label="Add to the page" className="hidden w-[84px] shrink-0 flex-col border-r border-line bg-canvas lg:flex xl:w-[188px]">
-      <div role="tablist" aria-label="Add" className="m-2 mb-0 grid grid-cols-1 rounded-lg xl:grid-cols-2 bg-[color-mix(in_srgb,var(--app-text)_6%,transparent)] p-0.5">
-        {(["elements", "sections"] as const).map((t) => (
+    <div className="flex flex-col gap-2.5">
+      <p className="text-[12.5px] text-muted">Drag onto the page, or click to add to the section you picked.</p>
+      {onAddFreeCanvas ? (
+        <button
+          type="button"
+          onClick={onAddFreeCanvas}
+          title="A free canvas where you can drag and resize elements anywhere"
+          className="flex h-10 items-center justify-center gap-1.5 rounded-xl border border-dashed border-accent/60 bg-[color-mix(in_srgb,var(--accent)_7%,var(--app-panel))] text-[12.5px] font-semibold text-accent transition-colors hover:bg-[color-mix(in_srgb,var(--accent)_12%,var(--app-panel))] active:scale-[0.98]"
+        >
+          <FrameCorners size={16} /> New free canvas
+        </button>
+      ) : null}
+      <div className="grid grid-cols-3 gap-1.5">
+        {elementKinds.map((k) => (
           <button
-            key={t}
-            role="tab"
+            key={k.kind}
             type="button"
-            aria-selected={tab === t}
-            onClick={() => setTab(t)}
-            className={cx("h-7 rounded-md text-[12px] capitalize transition-colors", tab === t ? "bg-panel font-medium text-ink shadow-[0_1px_2px_rgba(0,0,0,0.08)] ring-1 ring-line" : "text-muted hover:text-ink")}
+            onPointerDown={start({ kind: "element", el: k.kind })}
+            onClick={() => onAddElement(k.kind)}
+            title={`${k.label}: ${k.hint}`}
+            className="flex cursor-grab select-none flex-col items-center gap-1 rounded-xl border border-line bg-panel px-1 py-3 text-[12px] font-medium text-ink transition-[border-color,transform,color] duration-150 [-webkit-touch-callout:none] hover:border-accent hover:text-accent active:scale-[0.97] active:cursor-grabbing"
           >
-            {t}
+            <k.Icon size={20} />
+            {k.label}
           </button>
         ))}
       </div>
-      <p className="hidden px-3 pb-2 pt-2.5 text-[11.5px] leading-snug text-muted xl:block">Drag onto the page, or click to add. On a touch screen, hold a tile, then drag.</p>
-      <div className="h-2 xl:hidden" />
-      <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
-        {tab === "elements" ? (
-          <div className="flex flex-col gap-2">
-            {onAddFreeCanvas ? (
-              <button
-                type="button"
-                onClick={onAddFreeCanvas}
-                title="Add a Canva/Figma-style free canvas where you can drag and resize elements anywhere"
-                className="flex items-center justify-center gap-1.5 rounded-xl border border-dashed border-accent/60 bg-[color-mix(in_srgb,var(--accent)_7%,var(--app-panel))] px-2 py-2 text-[11.5px] font-semibold text-accent transition-colors hover:bg-[color-mix(in_srgb,var(--accent)_12%,var(--app-panel))] active:scale-[0.98]"
-              >
-                <FrameCorners size={16} />
-                <span className="hidden xl:inline">New free canvas</span>
-                <span className="xl:hidden">Canvas</span>
-              </button>
-            ) : null}
-            <div className="grid grid-cols-1 gap-1.5 xl:grid-cols-2">
-              {elementKinds.map((k) => (
-                <button
-                  key={k.kind}
-                  type="button"
-                  onPointerDown={start({ kind: "element", el: k.kind })}
-                  onClick={() => onAddElement(k.kind)}
-                  title={`${k.label}: ${k.hint}`}
-                  className="group flex cursor-grab select-none flex-col items-center gap-1 rounded-xl border border-line bg-panel px-1 py-2.5 text-[11px] font-medium [-webkit-touch-callout:none] xl:text-[11.5px] text-ink transition-[border-color,transform,color] duration-150 hover:border-accent hover:text-accent active:scale-[0.97] active:cursor-grabbing"
-                >
-                  <k.Icon size={20} />
-                  {k.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        ) : (
-          <div className="flex flex-col gap-1.5">
-            <label className="relative hidden xl:block">
-              <span className="sr-only">Search sections</span>
-              <MagnifyingGlass size={13} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted" />
-              <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search" className="h-8 w-full rounded-lg border border-line bg-panel pl-7 pr-2 text-[12px] text-ink outline-none placeholder:text-muted focus:border-accent" />
-            </label>
-            {sections.map(([type, m]) => (
-              <button
-                key={type}
-                type="button"
-                onPointerDown={start({ kind: "section", type })}
-                onClick={() => onAddSection(type)}
-                title={`${m.label}: ${m.purpose}`}
-                aria-label={`Add ${m.label}`}
-                className="group flex cursor-grab select-none flex-col items-stretch gap-1 [-webkit-touch-callout:none] xl:flex-row xl:items-center xl:gap-2 rounded-lg border border-line bg-panel p-1.5 text-left transition-[border-color,transform] duration-150 hover:border-accent active:scale-[0.98] active:cursor-grabbing"
-              >
-                <Thumb rects={m.variants[0].thumb} className="w-full shrink-0 ring-1 ring-line xl:!w-12" />
-                <span className="min-w-0 flex-1 truncate text-center text-[10.5px] font-medium xl:text-left xl:text-[12px] text-ink group-hover:text-accent">{m.label}</span>
-                <DotsSixVertical size={13} className="hidden shrink-0 text-muted opacity-0 xl:block transition-opacity group-hover:opacity-100" />
-              </button>
-            ))}
-            {!sections.length ? <p className="py-3 text-center text-[12px] text-muted">No match.</p> : null}
-          </div>
-        )}
-      </div>
-    </aside>
+    </div>
   );
 }
 
@@ -263,8 +218,13 @@ export function CanvasLayer({
   onFreeTransform,
   onLayerEl,
   onConvertToFree,
+  onSectionProps,
+  siteMotion,
+  contentOnly = false,
 }: {
   scroller: RefObject<HTMLDivElement | null>;
+  /** Words, photos and layouts only: no dragging, resizing or moving elements. */
+  contentOnly?: boolean;
   blocks: Block[];
   selected: string | null;
   selectedEl: string | null;
@@ -281,10 +241,15 @@ export function CanvasLayer({
   onQuickImage?: (sectionId: string, elId: string | null) => void;
   canQuickImage?: (block: Block) => boolean;
   onFreeTransform?: (sectionId: string, elId: string, patch: Partial<El>) => void;
-  onLayerEl?: (sectionId: string, elId: string, dir: 1 | -1) => void;
+  onLayerEl?: (sectionId: string, elId: string, move: LayerMove) => void;
   onConvertToFree?: (sectionId: string) => void;
+  /** Changes one section's settings, such as its layout or animation, from the floating toolbar. */
+  onSectionProps?: (sectionId: string, patch: Record<string, unknown>) => void;
+  /** The site-wide animation, shown as the "same as the site" choice. */
+  siteMotion?: string;
 }) {
   const [hover, setHover] = useState<Hit | null>(null);
+  const [menu, setMenu] = useState<{ for: string; kind: "layout" | "anim" } | null>(null);
   const [sel, setSel] = useState<Hit | null>(null);
   const [drop, setDrop] = useState<Indicator | null>(null);
   const [snap, setSnap] = useState<SnapGuide | null>(null);
@@ -295,9 +260,9 @@ export function CanvasLayer({
     latest.current = blocks;
   });
 
-  const cb = useRef({ onPick, onDrop, onInlineOpen, onFreeTransform });
+  const cb = useRef({ onPick, onDrop, onInlineOpen, onFreeTransform, onSectionProps });
   useEffect(() => {
-    cb.current = { onPick, onDrop, onInlineOpen, onFreeTransform };
+    cb.current = { onPick, onDrop, onInlineOpen, onFreeTransform, onSectionProps };
   });
 
   /** A box in the scroller's own content coordinates, so it scrolls with the page. */
@@ -528,13 +493,19 @@ export function CanvasLayer({
   }, [scroller]);
 
   const selIndex = blocks.findIndex((b) => b.props.id === selected);
-  const movable = selIndex >= 0 && blocks[selIndex].type !== "Navbar" && blocks[selIndex].type !== "Footer";
+  const pinned = (b?: { type: string }) => b?.type === "Navbar" || b?.type === "Footer";
+  const movable = selIndex >= 0 && !pinned(blocks[selIndex]);
   const elList = selIndex >= 0 && Array.isArray(blocks[selIndex].props.items) ? (blocks[selIndex].props.items as El[]) : [];
   const elIndex = selectedEl ? elList.findIndex((x) => x.id === selectedEl) : -1;
   const elItem = elIndex >= 0 ? elList[elIndex] : undefined;
   const elTextEditable = elItem && ["heading", "text", "button", "icon", "map"].includes(elItem.kind);
   const isFreeBlock = selIndex >= 0 && blocks[selIndex].props.variant === "free";
+  // Where the picked element sits in the layers, 0 being the back one.
+  const layerPos = isFreeBlock && selectedEl ? layerOrder(elList).indexOf(selectedEl) : -1;
+  const layerTop = elList.length - 1;
   const showHover = hover && !drop && !(sel && hover.box.top === sel.box.top && hover.box.height === sel.box.height && hover.box.left === sel.box.left);
+  const menuOpen = (kind: "layout" | "anim") => !!menu && menu.kind === kind && selIndex >= 0 && menu.for === blocks[selIndex].props.id;
+  const toggleMenu = (kind: "layout" | "anim") => setMenu(menuOpen(kind) || selIndex < 0 ? null : { for: blocks[selIndex].props.id, kind });
   const tool = "grid size-7 place-items-center rounded-md text-white/85 hover:bg-white/15 hover:text-white disabled:opacity-35";
 
   const startFreeDrag = (e: React.PointerEvent, mode: ResizeDir) => {
@@ -554,6 +525,8 @@ export function CanvasLayer({
     const w0 = elItem.w ?? def.w;
     const scale = hr.width / (holder.offsetWidth || 1) || 1;
     const h0 = elItem.h ?? Math.round(er.height / scale);
+    const textCorner = isTextKind(elItem) && mode.length === 2 && mode !== "move";
+    const fs0 = elItem.fontSize ?? baseSize(elItem);
 
     // Collect snap targets (% of canvas) from canvas center + sibling elements.
     const xSnaps = [50];
@@ -612,6 +585,14 @@ export function CanvasLayer({
         patch.w = nw;
         patch.x = round1(Math.max(0, x0 + (w0 - nw)));
       }
+      if (textCorner) {
+        // A text corner scales the text with the box; its height follows the text.
+        patch.fontSize = Math.round(Math.max(10, Math.min(160, fs0 * ((patch.w ?? w0) / w0))));
+        patch.h = undefined;
+        setBadge(`Text ${patch.fontSize}px · W ${Math.round(patch.w ?? w0)}%`);
+        cb.current.onFreeTransform?.(secId, selectedEl, patch);
+        return;
+      }
       if (mode.includes("s")) patch.h = Math.round(Math.max(40, Math.min(1000, h0 + dyPx)));
       if (mode.includes("n")) {
         const nh = Math.round(Math.max(40, Math.min(1000, h0 - dyPx)));
@@ -638,6 +619,150 @@ export function CanvasLayer({
     window.addEventListener("pointercancel", onUp);
   };
 
+  /** Canva-style handles outside the free canvas: drag to set an element's width and height in px. */
+  const startBoxDrag = (e: React.PointerEvent, dir: "e" | "w" | "s" | "se") => {
+    if (e.button !== 0 || selIndex < 0 || !selectedEl || !elItem) return;
+    e.stopPropagation();
+    e.preventDefault();
+    const secId = blocks[selIndex].props.id;
+    const elNode = nodes()[selIndex]?.querySelector<HTMLElement>(`[data-el="${selectedEl}"]`);
+    if (!elNode) return;
+    const r = elNode.getBoundingClientRect();
+    const scale = r.width / (elNode.offsetWidth || r.width || 1) || 1;
+    const w0 = Math.round(r.width / scale);
+    const h0 = Math.round(r.height / scale);
+    const px0 = e.clientX;
+    const py0 = e.clientY;
+    const textCorner = dir === "se" && isTextKind(elItem);
+    const fs0 = elItem.fontSize ?? baseSize(elItem);
+    let moved = false;
+    const onMove = (ev: PointerEvent) => {
+      if (!moved && Math.hypot(ev.clientX - px0, ev.clientY - py0) < 3) return;
+      moved = true;
+      const dx = (ev.clientX - px0) / scale;
+      const dy = (ev.clientY - py0) / scale;
+      const patch: Partial<El> = {};
+      if (dir === "e" || dir === "se") patch.maxWidthPx = Math.round(Math.max(40, Math.min(1400, w0 + dx)));
+      if (dir === "w") patch.maxWidthPx = Math.round(Math.max(40, Math.min(1400, w0 - dx)));
+      if (textCorner) {
+        patch.fontSize = Math.round(Math.max(10, Math.min(160, fs0 * ((patch.maxWidthPx ?? w0) / w0))));
+        patch.h = undefined;
+        setBadge(`Text ${patch.fontSize}px · W ${patch.maxWidthPx}px`);
+        cb.current.onFreeTransform?.(secId, selectedEl, patch);
+        return;
+      }
+      if (dir === "s" || dir === "se") patch.h = Math.round(Math.max(24, Math.min(1000, h0 + dy)));
+      setBadge([patch.maxWidthPx ? `W ${patch.maxWidthPx}px` : "", patch.h ? `H ${patch.h}px` : ""].filter(Boolean).join(" · "));
+      cb.current.onFreeTransform?.(secId, selectedEl, patch);
+    };
+    const onUp = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+      setBadge(null);
+      if (moved) {
+        const eat = (ev: Event) => { ev.stopPropagation(); ev.preventDefault(); };
+        window.addEventListener("click", eat, { capture: true, once: true });
+        setTimeout(() => window.removeEventListener("click", eat, { capture: true }), 0);
+      }
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+  };
+
+  /** Drag a section's side handles to set its content width; the content stays centred, so both sides move. */
+  const startWidthDrag = (e: React.PointerEvent) => {
+    if (e.button !== 0 || selIndex < 0 || !cb.current.onSectionProps) return;
+    e.stopPropagation();
+    e.preventDefault();
+    const secId = blocks[selIndex].props.id;
+    const col = nodes()[selIndex]?.querySelector<HTMLElement>("[data-col]");
+    if (!col) return;
+    const r = col.getBoundingClientRect();
+    const scale = r.width / (col.offsetWidth || r.width || 1) || 1;
+    const px0 = e.clientX;
+    let moved = false;
+    const onMove = (ev: PointerEvent) => {
+      if (!moved && Math.abs(ev.clientX - px0) < 3) return;
+      moved = true;
+      // The content is centred, so its width is twice the pointer's distance from the middle.
+      const half = Math.abs(ev.clientX - (r.left + r.width / 2)) / scale;
+      const boxPx = Math.round(Math.max(320, Math.min(1920, half * 2 - 48)) / 10) * 10;
+      setBadge(`Content width ${boxPx}px`);
+      cb.current.onSectionProps?.(secId, { boxWidth: "custom", boxPx });
+    };
+    const onUp = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+      setBadge(null);
+      if (moved) {
+        const eat = (ev: Event) => { ev.stopPropagation(); ev.preventDefault(); };
+        window.addEventListener("click", eat, { capture: true, once: true });
+        setTimeout(() => window.removeEventListener("click", eat, { capture: true }), 0);
+      }
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+  };
+  /** Drag a section's bottom handle to set its minimum height (or shrink padding when shorter than natural height). */
+  const startHeightDrag = (e: React.PointerEvent) => {
+    if (e.button !== 0 || selIndex < 0 || !cb.current.onSectionProps) return;
+    e.stopPropagation();
+    e.preventDefault();
+    const b = blocks[selIndex];
+    const secId = b.props.id;
+    const node = nodes()[selIndex];
+    if (!node) return;
+    const secEl = boxOf(node) as HTMLElement;
+    const r = secEl.getBoundingClientRect();
+    const scale = r.width / (secEl.offsetWidth || r.width || 1) || 1;
+    const h0 = Math.round(r.height / scale);
+    const cs = getComputedStyle(secEl);
+    const pt0 = parseFloat(cs.paddingTop) || 0;
+    const pb0 = parseFloat(cs.paddingBottom) || 0;
+    const col = secEl.querySelector<HTMLElement>("[data-col]");
+    const colH = col ? Math.round(col.getBoundingClientRect().height / scale) : Math.max(40, h0 - pt0 - pb0);
+    const naturalH = colH + pt0 + pb0;
+    const baseSpacing = (b.props.spacing as Record<string, unknown> | undefined) ?? { mode: "theme", top: 80, bottom: 80 };
+    const py0 = e.clientY;
+    let moved = false;
+    const onMove = (ev: PointerEvent) => {
+      if (!moved && Math.abs(ev.clientY - py0) < 3) return;
+      moved = true;
+      const dy = (ev.clientY - py0) / scale;
+      const targetH = Math.round(Math.max(80, Math.min(1600, h0 + dy)) / 4) * 4;
+      setBadge(`Section height ${targetH}px`);
+      if (targetH >= naturalH) {
+        cb.current.onSectionProps?.(secId, { height: "fit", minHeightPx: targetH });
+      } else {
+        const padEach = Math.max(0, Math.round((targetH - colH) / 2));
+        cb.current.onSectionProps?.(secId, {
+          height: "fit",
+          minHeightPx: undefined,
+          spacing: { ...baseSpacing, mode: "custom", top: padEach, bottom: padEach },
+        });
+      }
+    };
+    const onUp = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+      setBadge(null);
+      if (moved) {
+        const eat = (ev: Event) => { ev.stopPropagation(); ev.preventDefault(); };
+        window.addEventListener("click", eat, { capture: true, once: true });
+        setTimeout(() => window.removeEventListener("click", eat, { capture: true }), 0);
+      }
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+  };
+  const handle = "pointer-events-auto absolute z-20 rounded-full border-2 border-[var(--accent)] bg-white shadow-sm";
+
   return (
     <div className="pointer-events-none absolute left-0 top-0 z-10 w-full">
       {snap ? (
@@ -653,7 +778,7 @@ export function CanvasLayer({
       ) : null}
       {sel && !drop ? (
         <div className="absolute rounded-[3px] outline outline-2 outline-[var(--accent)]" style={sel.box}>
-          {sel.freeAbs && selectedEl ? (
+          {sel.freeAbs && selectedEl && !contentOnly ? (
             <>
               <div
                 data-canvas-ui
@@ -672,7 +797,7 @@ export function CanvasLayer({
                   ["e", "-right-1.5 top-1/2 -translate-y-1/2 cursor-ew-resize"],
                   ["s", "-bottom-1.5 left-1/2 -translate-x-1/2 cursor-ns-resize"],
                 ] as const
-              ).map(([dir, pos]) => (
+              ).filter(([dir]) => !(dir === "s" && isTextKind(elItem))).map(([dir, pos]) => (
                 <span
                   key={dir}
                   data-canvas-ui
@@ -689,10 +814,51 @@ export function CanvasLayer({
                 </span>
               ) : null}
             </>
+          ) : selectedEl && elItem && elItem.kind !== "divider" && onFreeTransform ? (
+            <>
+              <span data-canvas-ui role="button" tabIndex={-1} aria-label="Drag to change the width" title="Drag to change the width" onPointerDown={(e) => startBoxDrag(e, "w")} className={`${handle} -left-1.5 top-1/2 h-6 w-3 -translate-y-1/2 cursor-ew-resize`} />
+              <span data-canvas-ui role="button" tabIndex={-1} aria-label="Drag to change the width" title="Drag to change the width" onPointerDown={(e) => startBoxDrag(e, "e")} className={`${handle} -right-1.5 top-1/2 h-6 w-3 -translate-y-1/2 cursor-ew-resize`} />
+              {isTextKind(elItem) ? null : <span data-canvas-ui role="button" tabIndex={-1} aria-label="Drag to change the height" title="Drag to change the height" onPointerDown={(e) => startBoxDrag(e, "s")} className={`${handle} -bottom-1.5 left-1/2 h-3 w-6 -translate-x-1/2 cursor-ns-resize`} />}
+              <span data-canvas-ui role="button" tabIndex={-1} aria-label={isTextKind(elItem) ? "Drag to change the text size" : "Drag to change the size"} title={isTextKind(elItem) ? "Drag to change the text size" : "Drag to change the size"} onPointerDown={(e) => startBoxDrag(e, "se")} className={`${handle} -bottom-1.5 -right-1.5 size-3 cursor-nwse-resize`} />
+              {elItem.maxWidthPx || elItem.h ? (
+                <button
+                  type="button"
+                  data-canvas-ui
+                  onClick={() => onFreeTransform(blocks[selIndex].props.id, selectedEl, { maxWidthPx: undefined, h: undefined })}
+                  className="pointer-events-auto absolute -bottom-7 right-0 z-20 whitespace-nowrap rounded bg-zinc-900 px-1.5 py-0.5 text-[10.5px] font-medium text-white shadow hover:bg-zinc-700"
+                >
+                  Auto size
+                </button>
+              ) : null}
+            </>
+          ) : !selectedEl && selIndex >= 0 && blocks[selIndex].type !== "Navbar" && onSectionProps && !contentOnly ? (
+            <>
+              <span data-canvas-ui role="button" tabIndex={-1} aria-label="Drag to change the content width" title="Drag to change the content width" onPointerDown={startWidthDrag} className={`${handle} -left-1.5 top-1/2 h-8 w-3 -translate-y-1/2 cursor-ew-resize`} />
+              <span data-canvas-ui role="button" tabIndex={-1} aria-label="Drag to change the content width" title="Drag to change the content width" onPointerDown={startWidthDrag} className={`${handle} -right-1.5 top-1/2 h-8 w-3 -translate-y-1/2 cursor-ew-resize`} />
+              <span data-canvas-ui role="button" tabIndex={-1} aria-label="Drag to change the section height" title="Drag to change the section height" onPointerDown={startHeightDrag} className={`${handle} -bottom-1.5 left-1/2 h-3 w-8 -translate-x-1/2 cursor-ns-resize`} />
+              {typeof blocks[selIndex].props.minHeightPx === "number" ? (
+                <button
+                  type="button"
+                  data-canvas-ui
+                  onClick={() => cb.current.onSectionProps?.(blocks[selIndex].props.id, { minHeightPx: undefined })}
+                  className="pointer-events-auto absolute -bottom-7 right-0 z-20 whitespace-nowrap rounded bg-zinc-900 px-1.5 py-0.5 text-[10.5px] font-medium text-white shadow hover:bg-zinc-700"
+                >
+                  Auto height
+                </button>
+              ) : null}
+            </>
+          ) : null}
+          {badge && !sel.freeAbs ? (
+            <span className="absolute -bottom-6 left-1/2 z-30 -translate-x-1/2 whitespace-nowrap rounded bg-zinc-900 px-1.5 py-0.5 font-mono text-[10.5px] text-white shadow">
+              {badge}
+            </span>
           ) : null}
           <div data-canvas-ui className="pointer-events-auto absolute -top-8 left-0 z-20 flex items-center gap-0.5 rounded-lg bg-[color-mix(in_srgb,var(--accent)_82%,black)] py-0.5 pl-2 pr-0.5 text-white shadow-[0_6px_18px_-8px_rgba(0,0,0,0.5)]">
             {selectedEl && selIndex >= 0 && elItem ? (
               <>
+                {contentOnly ? (
+                  <span className="mr-1 whitespace-nowrap text-[11.5px] font-medium">{sel.label}</span>
+                ) : (
                 <span
                   role="button"
                   tabIndex={-1}
@@ -708,6 +874,7 @@ export function CanvasLayer({
                   <DotsSixVertical size={14} weight="bold" />
                   <span className="whitespace-nowrap text-[11.5px] font-medium">{sel.label}</span>
                 </span>
+                )}
                 {elTextEditable && onInlineOpen ? (
                   <button type="button" aria-label="Edit element text" title="Edit text" onClick={() => onInlineOpen(blocks[selIndex].props.id, selectedEl, elItem.text ?? "", sel.box)} className={tool}>
                     <PencilSimple size={14} />
@@ -718,12 +885,38 @@ export function CanvasLayer({
                     <ImageSquare size={14} />
                   </button>
                 ) : null}
+                {elTextEditable && onFreeTransform && elItem.kind !== "map" ? (
+                  <>
+                    <span className="mx-0.5 h-4 w-px bg-white/25" />
+                    <button type="button" aria-label="Smaller text" title="Smaller text" onClick={() => onFreeTransform(blocks[selIndex].props.id, selectedEl, { fontSize: Math.max(10, (elItem.fontSize ?? baseSize(elItem)) - 2) })} className={tool}>
+                      <TextAa size={12} />
+                    </button>
+                    <span className="min-w-[22px] text-center text-[11px] tabular-nums text-white/85">{elItem.fontSize ?? baseSize(elItem)}</span>
+                    <button type="button" aria-label="Bigger text" title="Bigger text" onClick={() => onFreeTransform(blocks[selIndex].props.id, selectedEl, { fontSize: Math.min(120, (elItem.fontSize ?? baseSize(elItem)) + 2) })} className={tool}>
+                      <TextAa size={16} />
+                    </button>
+                    <button type="button" aria-label="Bold" aria-pressed={elItem.fontWeight === "700"} title="Bold" onClick={() => onFreeTransform(blocks[selIndex].props.id, selectedEl, { fontWeight: elItem.fontWeight === "700" ? undefined : "700" })} className={cx(tool, elItem.fontWeight === "700" && "bg-white/20 text-white")}>
+                      <TextB size={14} weight="bold" />
+                    </button>
+                    <label title="Text colour" className={cx(tool, "relative cursor-pointer")}>
+                      <span className="size-3.5 rounded-full ring-2 ring-white/70" style={{ background: elItem.color || "currentColor" }} />
+                      <input type="color" aria-label="Text colour" value={/^#[0-9a-f]{6}$/i.test(elItem.color ?? "") ? elItem.color : "#111111"} onChange={(e) => onFreeTransform(blocks[selIndex].props.id, selectedEl, { color: e.target.value })} className="absolute inset-0 cursor-pointer opacity-0" />
+                    </label>
+                    <span className="mx-0.5 h-4 w-px bg-white/25" />
+                  </>
+                ) : null}
                 {isFreeBlock && onLayerEl ? (
                   <>
-                    <button type="button" aria-label="Bring forward" title="Bring forward" onClick={() => onLayerEl(blocks[selIndex].props.id, selectedEl, 1)} className={tool}>
-                      <CaretDoubleUp size={14} />
+                    <button type="button" aria-label="Bring to front" title="Bring to front" disabled={layerPos === layerTop} onClick={() => onLayerEl(blocks[selIndex].props.id, selectedEl, "front")} className={tool}>
+                      <StackSimple size={14} />
                     </button>
-                    <button type="button" aria-label="Send backward" title="Send backward" onClick={() => onLayerEl(blocks[selIndex].props.id, selectedEl, -1)} className={tool}>
+                    <button type="button" aria-label="Bring forward" title="Bring forward" disabled={layerPos === layerTop} onClick={() => onLayerEl(blocks[selIndex].props.id, selectedEl, "forward")} className={tool}>
+                      <CaretUp size={14} />
+                    </button>
+                    <button type="button" aria-label="Send backward" title="Send backward" disabled={layerPos === 0} onClick={() => onLayerEl(blocks[selIndex].props.id, selectedEl, "backward")} className={tool}>
+                      <CaretDown size={14} />
+                    </button>
+                    <button type="button" aria-label="Send to back" title="Send to back" disabled={layerPos === 0} onClick={() => onLayerEl(blocks[selIndex].props.id, selectedEl, "back")} className={tool}>
                       <CaretDoubleDown size={14} />
                     </button>
                   </>
@@ -789,15 +982,31 @@ export function CanvasLayer({
                         <ImageSquare size={14} />
                       </button>
                     ) : null}
-                    <button type="button" aria-label="Move section up" title="Move up" disabled={selIndex === 0} onClick={() => onMove(selIndex, -1)} className={tool}>
-                      <ArrowUp size={14} />
-                    </button>
-                    <button type="button" aria-label="Move section down" title="Move down" disabled={selIndex === blocks.length - 1} onClick={() => onMove(selIndex, 1)} className={tool}>
-                      <ArrowDown size={14} />
-                    </button>
-                    <button type="button" aria-label="Duplicate section" title="Duplicate" onClick={() => onDuplicate(selIndex)} className={tool}>
-                      <CopySimple size={14} />
-                    </button>
+                    {onSectionProps && (sectionMeta[blocks[selIndex].type]?.variants.length ?? 0) > 1 ? (
+                      <button type="button" aria-haspopup="menu" aria-expanded={menuOpen("layout")} onClick={() => toggleMenu("layout")} title="Change layout" className="inline-flex h-7 items-center gap-1 rounded-md px-1.5 text-[11px] font-medium hover:bg-white/15">
+                        <Layout size={13} /> <span className="hidden sm:inline">Layout</span>
+                      </button>
+                    ) : null}
+                    {onSectionProps && movable ? (
+                      <button type="button" aria-haspopup="menu" aria-expanded={menuOpen("anim")} onClick={() => toggleMenu("anim")} title="Animation for this section" className="inline-flex h-7 items-center gap-1 rounded-md px-1.5 text-[11px] font-medium hover:bg-white/15">
+                        <Sparkle size={13} /> <span className="hidden sm:inline">Animation</span>
+                        {animationPrice(sectionMotion(blocks[selIndex].props, { motion: siteMotion ?? "none" })) ? <span className="tabular-nums text-white/80">+{rm(animationPrice(sectionMotion(blocks[selIndex].props, { motion: siteMotion ?? "none" })))}</span> : null}
+                      </button>
+                    ) : null}
+                    {/* The navigation bar stays at the top and the footer at the bottom: no moving or copying them. */}
+                    {movable ? (
+                      <>
+                        <button type="button" aria-label="Move section up" title="Move up" disabled={selIndex === 0 || pinned(blocks[selIndex - 1])} onClick={() => onMove(selIndex, -1)} className={tool}>
+                          <ArrowUp size={14} />
+                        </button>
+                        <button type="button" aria-label="Move section down" title="Move down" disabled={selIndex === blocks.length - 1 || pinned(blocks[selIndex + 1])} onClick={() => onMove(selIndex, 1)} className={tool}>
+                          <ArrowDown size={14} />
+                        </button>
+                        <button type="button" aria-label="Duplicate section" title="Duplicate" onClick={() => onDuplicate(selIndex)} className={tool}>
+                          <CopySimple size={14} />
+                        </button>
+                      </>
+                    ) : null}
                     <button type="button" aria-label="Remove section" title="Remove" onClick={() => onRemove(selIndex)} className={tool}>
                       <Trash size={14} />
                     </button>
@@ -806,6 +1015,29 @@ export function CanvasLayer({
               </>
             )}
           </div>
+          {menu && selIndex >= 0 && menu.for === blocks[selIndex].props.id && onSectionProps ? (
+            <div data-canvas-ui role="menu" className="pointer-events-auto absolute left-0 top-1 z-30 w-[260px] overflow-hidden rounded-xl border border-line bg-panel p-1.5 text-ink shadow-[0_18px_40px_-18px_rgba(0,0,0,0.45)]">
+              {menu.kind === "layout"
+                ? (sectionMeta[blocks[selIndex].type]?.variants ?? []).filter((v) => !contentOnly || v.value !== "free" || blocks[selIndex].props.variant === "free").map((v, vi, all) => {
+                    const on = (blocks[selIndex].props.variant ?? all[0].value) === v.value;
+                    return (
+                      <button key={v.value} type="button" role="menuitemradio" aria-checked={on} title={v.describe} onClick={() => { onSectionProps(blocks[selIndex].props.id, { variant: v.value }); setMenu(null); }} className={cx("flex w-full items-center gap-2.5 rounded-lg p-1.5 text-left text-[12.5px]", on ? "bg-[color-mix(in_srgb,var(--accent)_10%,transparent)] font-medium" : "hover:bg-[color-mix(in_srgb,var(--app-text)_6%,transparent)]")}>
+                        <Thumb rects={v.thumb} className="!w-14 shrink-0 ring-1 ring-line" />
+                        {v.label}
+                      </button>
+                    );
+                  })
+                : sectionMotionChoices(siteMotion ?? "none").map((o) => {
+                    const cur = typeof blocks[selIndex].props.motion === "string" ? blocks[selIndex].props.motion : "site";
+                    return (
+                      <button key={o.v} type="button" role="menuitemradio" aria-checked={cur === o.v} onClick={() => { onSectionProps(blocks[selIndex].props.id, { motion: o.v }); setMenu(null); }} className={cx("flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-[12.5px]", cur === o.v ? "bg-[color-mix(in_srgb,var(--accent)_10%,transparent)] font-medium" : "hover:bg-[color-mix(in_srgb,var(--app-text)_6%,transparent)]")}>
+                        <span className="truncate">{o.label}</span>
+                        <span className="shrink-0 tabular-nums text-muted">{o.price ? `+${rm(o.price)}` : "Free"}</span>
+                      </button>
+                    );
+                  })}
+            </div>
+          ) : null}
         </div>
       ) : null}
       {drop ? (

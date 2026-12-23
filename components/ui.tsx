@@ -57,7 +57,7 @@ export function Choice({ selected, onClick, children, className }: { selected: b
       aria-pressed={selected}
       onClick={onClick}
       className={cx(
-        "relative rounded-xl border p-4 text-left transition-[border-color,background-color,box-shadow,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.985]",
+        "relative rounded-lg border p-4 text-left transition-[border-color,background-color,box-shadow,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.985]",
         selected
           ? "border-accent bg-[color-mix(in_srgb,var(--accent)_7%,var(--app-panel))] shadow-[0_0_0_1px_var(--accent)]"
           : "border-line bg-panel hover:border-[color-mix(in_srgb,var(--app-text)_22%,transparent)]",

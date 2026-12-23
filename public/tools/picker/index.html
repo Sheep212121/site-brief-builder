@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>D.M studio</title>
+<style>
+:root{--bg:#0e1116;--panel:#161b22;--line:#262d38;--tx:#e6edf3;--mu:#8b97a6;--ac:#f2a65a;--ok:#5ad19a;--ease:cubic-bezier(.23,1,.32,1)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--tx);font:14px/1.55 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;height:100vh;display:grid;grid-template-columns:1fr 380px;grid-template-rows:auto 1fr;overflow:hidden}
+header{grid-column:1/3;display:flex;gap:14px;align-items:center;padding:12px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{font-size:16px;letter-spacing:.02em;margin-right:6px}
+input[type=search]{background:var(--panel);border:1px solid var(--line);color:var(--tx);border-radius:8px;padding:7px 12px;width:220px;outline:none}
+input[type=search]:focus{border-color:var(--ac)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{background:var(--panel);border:1px solid var(--line);color:var(--mu);border-radius:999px;padding:3px 11px;font-size:12px;cursor:pointer;transition:all .2s var(--ease);user-select:none}
+.chip:hover{color:var(--tx)}.chip.on{background:var(--ac);border-color:var(--ac);color:#1b1206;font-weight:600}
+.count{color:var(--mu);margin-left:auto;font-size:12px}
+main{overflow:auto;padding:18px;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;align-content:start;grid-auto-rows:max-content}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;cursor:pointer;position:relative;transition:transform .3s var(--ease),border-color .2s}
+.card:hover{transform:translateY(-3px);border-color:#3a4555}
+.card.sel{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac)}
+.thumb{position:relative;width:100%;aspect-ratio:16/10;background:#0b0e13;overflow:hidden}
+.thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top;display:block}
+.pinbox{position:absolute;inset:0;overflow:hidden;padding:14px;font-size:12.5px;color:var(--mu);display:flex;flex-direction:column;gap:6px}
+.pinbox b{color:var(--tx);font-weight:600}
+.meta{padding:10px 12px 12px}
+.meta .n{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta .t{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
+.tag{font-size:11px;padding:1px 7px;border-radius:5px;background:#202733;color:#a9b6c6}
+.tag.hot{background:#3a2a14;color:var(--ac)}
+.pick{position:absolute;z-index:3;top:8px;right:8px;width:26px;height:26px;border-radius:50%;background:rgba(14,17,22,.8);border:1px solid var(--line);display:grid;place-items:center;font-size:14px;color:var(--mu);cursor:pointer}
+.card.sel .pick{background:var(--ac);color:#1b1206;border-color:var(--ac)}
+aside{border-left:1px solid var(--line);background:var(--panel);overflow:auto;padding:16px}
+aside h2{font-size:13px;color:var(--mu);font-weight:600;margin:14px 0 8px;letter-spacing:.06em}
+aside h2:first-child{margin-top:0}
+.empty{color:var(--mu);font-size:13px}
+.row{display:flex;align-items:center;gap:10px;margin:7px 0}
+.row code{font:12px ui-monospace,Consolas,monospace;color:#cbd5e1;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row small{color:var(--mu)}
+.track{position:relative;height:18px;flex:0 0 120px;background:#0e1116;border-radius:9px;overflow:hidden;border:1px solid var(--line)}
+.dot{position:absolute;top:3px;left:3px;width:10px;height:10px;border-radius:50%;background:var(--ac)}
+svg.curve{width:34px;height:34px;flex:none;background:#0e1116;border:1px solid var(--line);border-radius:6px}
+.sw{display:flex;gap:6px;flex-wrap:wrap}.sw i{width:22px;height:22px;border-radius:6px;border:1px solid var(--line);display:block}
+.big{font-size:22px;line-height:1.15;margin:4px 0}
+.btn{background:var(--ac);color:#1b1206;border:0;border-radius:8px;padding:7px 12px;font-weight:600;cursor:pointer;font-size:13px}
+.btn.g{background:#232b38;color:var(--tx)}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.picks{display:flex;flex-direction:column;gap:6px}
+.picks div{display:flex;justify-content:space-between;gap:8px;background:#11161d;border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:12.5px}
+.picks span{cursor:pointer;color:var(--mu)}
+a{color:var(--ac)}
+.bar{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(255,255,255,.08);opacity:0;transition:opacity .2s}
+.bar i{display:block;height:100%;width:100%;background:var(--ac);transform-origin:left;transform:scaleX(0)}
+.card:hover .bar{opacity:1}.card:hover .bar i{animation:run var(--d,1.4s) var(--e,ease) infinite}
+@keyframes run{0%{transform:scaleX(0)}70%,100%{transform:scaleX(1)}}
+.hint{position:absolute;left:8px;bottom:10px;font:11px ui-monospace,Consolas,monospace;color:#fff;background:rgba(0,0,0,.6);padding:1px 6px;border-radius:4px;opacity:0;transition:opacity .2s}
+.card:hover .hint{opacity:1}
+.used{position:absolute;z-index:3;top:8px;left:8px;font-size:11px;background:#1d3a2c;color:var(--ok);border-radius:5px;padding:1px 7px}
+.card.cur{outline:2px solid #6aa9ff;outline-offset:1px}
+select,textarea{background:var(--panel);border:1px solid var(--line);color:var(--tx);border-radius:8px;padding:6px 8px;font:inherit;outline:none}
+textarea{width:100%;min-height:64px;resize:vertical;font-size:13px}
+textarea:focus,select:focus{border-color:var(--ac)}
+.picks div{cursor:pointer}.picks div:hover{border-color:#3a4555}
+kbd{background:#202733;border:1px solid var(--line);border-radius:4px;padding:0 5px;font-size:11px;color:var(--mu)}
+.keys{margin-top:14px;color:var(--mu);font-size:12px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translate(-50%,20px);background:var(--ok);color:#06210f;padding:8px 14px;border-radius:8px;font-weight:600;opacity:0;transition:all .3s var(--ease);pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+@media (max-width:900px){body{grid-template-columns:1fr;grid-template-rows:auto 1fr 40vh}aside{grid-column:1;border-left:0;border-top:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>动效选择器</h1>
+  <input type="search" id="q" placeholder="搜索网站 / 字体 / 关键词…">
+  <div class="chips" id="kinds"></div>
+  <div class="chips" id="views"></div>
+  <select id="sort"><option value="">默认排序</option><option value="scroll">滚动驱动多的在前</option><option value="dur">时长短的在前</option><option value="pick">已选在前</option></select>
+  <div class="chips" id="tags"></div>
+  <span class="count" id="count"></span><span class="count" id="sync" style="margin-left:12px;color:#7bd88f"></span>
+</header>
+<main id="grid"></main>
+<aside id="side"></aside>
+<div class="toast" id="toast"></div>
+<script src="data.js"></script>
+<script>
+const LIB = window.LIB || [];
+const ls = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || d); } catch (e) { return JSON.parse(d); } };
+const state = { view: 'all', sort: '', notes: ls('notes', '{}'), used: new Set(ls('used', '[]')), q: '', kind: 'all', tags: new Set(), cur: null, picks: new Map((() => { try { return JSON.parse(localStorage.getItem('picks') || '[]'); } catch (e) { return []; } })()) };
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const NAMED = { ease: [.25, .1, .25, 1], 'ease-in': [.42, 0, 1, 1], 'ease-out': [0, 0, .58, 1], 'ease-in-out': [.42, 0, .58, 1], linear: [0, 0, 1, 1] };
+function bez(v) {
+  if (NAMED[v]) return NAMED[v];
+  const m = /cubic-bezier\(([^)]+)\)/.exec(v); if (!m) return null;
+  const a = m[1].split(',').map(Number); return a.length === 4 && a.every((x) => !isNaN(x)) ? a : null;
+}
+const HOT = new Set(['gsap', 'ScrollTrigger', 'lenis', 'three', 'webgl', 'scrollDriven', 'cssScrollTimeline', 'lottie', 'rive', 'spline', 'locomotive']);
+const allTags = [...new Set(LIB.flatMap((i) => i.tags))].sort((a, b) => LIB.filter((i) => i.tags.includes(b)).length - LIB.filter((i) => i.tags.includes(a)).length);
+
+function chips() {
+  $('#kinds').innerHTML = [['all', '全部'], ['site', '网站'], ['pin', 'Pinterest']].map(([k, n]) => `<span class="chip ${state.kind === k ? 'on' : ''}" data-k="${k}">${n}</span>`).join('');
+  $('#tags').innerHTML = allTags.map((t) => `<span class="chip ${state.tags.has(t) ? 'on' : ''}" data-t="${esc(t)}">${esc(t)}</span>`).join('');
+}
+const VIEWS = [['all', '全部'], ['picked', '只看已选'], ['unpicked', '未选'], ['used', '在编辑器用过']];
+function viewChips() { $('#views').innerHTML = VIEWS.map(([k, n]) => '<span class="chip ' + (state.view === k ? 'on' : '') + '" data-v="' + k + '">' + n + '</span>').join(''); }
+const topDur = (i) => { const d = (i.durations || []).map((x) => ({ s: /ms$/.test(x.v) ? parseFloat(x.v) / 1000 : parseFloat(x.v), n: x.n })).filter((x) => x.s >= .15).sort((a, b) => b.n - a.n)[0]; return d ? d.s : null; };
+const topEase = (i) => { const e = (i.easings || []).find((x) => bez(x.v)); return e ? e.v : null; };
+function visible() {
+  let list = LIB.filter(matches);
+  if (state.sort === 'scroll') list = [...list].sort((a, b) => (b.scrollDriven || 0) - (a.scrollDriven || 0));
+  if (state.sort === 'dur') list = [...list].sort((a, b) => (topDur(a) ?? 99) - (topDur(b) ?? 99));
+  if (state.sort === 'pick') list = [...list].sort((a, b) => state.picks.has(b.id) - state.picks.has(a.id));
+  return list;
+}
+function matches(i) {
+  if (state.view === 'picked' && !state.picks.has(i.id)) return false;
+  if (state.view === 'unpicked' && state.picks.has(i.id)) return false;
+  if (state.view === 'used' && !state.used.has(i.id)) return false;
+  if (state.kind !== 'all' && i.kind !== state.kind) return false;
+  for (const t of state.tags) if (!i.tags.includes(t)) return false;
+  if (!state.q) return true;
+  return JSON.stringify(i).toLowerCase().includes(state.q.toLowerCase());
+}
+function grid() {
+  const list = visible(); state.list = list;
+  $('#count').textContent = `${list.length} / ${LIB.length}`;
+  $('#grid').innerHTML = list.map((i) => `
+    <div class="card ${state.picks.has(i.id) ? 'sel' : ''} ${state.cur === i.id ? 'cur' : ''}" data-id="${esc(i.id)}">${state.used.has(i.id) ? '<span class="used">已用</span>' : ''}
+      <div class="pick" data-p="${esc(i.id)}" title="加入/移出选择">${state.picks.has(i.id) ? '✓' : '+'}</div>
+      <div class="thumb">${i.shot ? `<img loading="lazy" src="${i.shot}" alt="">` : `<div class="pinbox" style="${pinBg(i)}"><b>${esc(i.feature)}</b><span>${esc(i.layout)}</span><span style="opacity:.7">${esc(i.motion)}</span></div>`}${cardBar(i)}</div>
+      <div class="meta"><div class="n">${esc(i.name)}</div><div class="t">${i.tags.slice(0, 5).map((t) => `<span class="tag ${HOT.has(t) ? 'hot' : ''}">${esc(t)}</span>`).join('')}</div></div>
+    </div>`).join('') || '<div class="empty">没有匹配的项目</div>';
+}
+function cardBar(i) { const e = topEase(i), d = topDur(i); const b = e && bez(e); if (!b) return ''; const T = Math.min(2.4, Math.max(.9, (d || .5) * 2.5)); return '<div class="bar" style="--e:cubic-bezier(' + b.join(',') + ');--d:' + T.toFixed(2) + 's"><i></i></div><span class="hint">' + esc(e.replace('cubic-bezier', '')) + (d ? ' · ' + d + 's' : '') + '</span>'; }
+function curveSvg(b) {
+  const [x1, y1, x2, y2] = b, X = (x) => 4 + x * 26, Y = (y) => 30 - y * 26;
+  return `<svg class="curve" viewBox="0 0 34 34"><path d="M${X(0)} ${Y(0)} C${X(x1)} ${Y(y1)} ${X(x2)} ${Y(y2)} ${X(1)} ${Y(1)}" fill="none" stroke="#f2a65a" stroke-width="1.6"/></svg>`;
+}
+function side() {
+  const i = state.cur ? LIB.find((x) => x.id === state.cur) : null;
+  let h = '';
+  if (i) {
+    h += `<h2>${esc(i.kind === 'site' ? '网站' : 'PIN')}</h2><div><b>${esc(i.name)}</b> · <a href="${esc(i.url)}" target="_blank" rel="noreferrer">打开原页</a></div>`;
+    if (i.kind === 'site') {
+      if (i.h1) h += `<h2>标题排版</h2><div class="big" style="letter-spacing:${i.h1.ls}em;font-weight:${i.h1.weight}">${esc(i.h1.text || 'Headline')}</div><div class="row"><small>${esc(i.h1.font)} · ${esc(i.h1.size)} · 字重 ${esc(i.h1.weight)} · 字距 ${esc(i.h1.ls)}em</small></div>`;
+      h += `<h2>缓动（点击重播）</h2>`;
+      h += i.easings.length ? i.easings.map((e, n) => { const b = bez(e.v); return `<div class="row" data-ease="${esc(e.v)}">${b ? curveSvg(b) : ''}<code title="${esc(e.v)}">${esc(e.v)}</code><div class="track"><i class="dot" id="d${n}"></i></div><small>×${e.n}</small></div>`; }).join('') : '<div class="empty">无</div>';
+      h += `<h2>时长</h2><div class="row"><small>${i.durations.map((d) => esc(d.v) + ' ×' + d.n).join(' · ') || '无'}</small></div>`;
+      h += `<h2>滚动与技术</h2><div class="row"><small>滚动驱动元素 ${i.scrollDriven} · WAAPI 调用 ${i.waapi}<br>${i.tags.map(esc).join(' · ') || '无库特征'}</small></div>`;
+      if (i.keyframes.length) h += `<h2>关键帧</h2><div class="row"><small>${i.keyframes.map(esc).join(' · ')}</small></div>`;
+      if (i.radii.length) h += `<h2>圆角</h2><div class="row"><small>${i.radii.map((r) => esc(r.v)).join(' · ')}</small></div>`;
+      h += `<h2>颜色</h2><div class="sw">${i.colors.map((c) => `<i style="background:${esc(c)}" title="${esc(c)}"></i>`).join('')}</div>`;
+    } else {
+      h += `<h2>设计点</h2><div>${esc(i.feature)}</div><h2>排版</h2><div>${esc(i.type)}</div><h2>版式</h2><div>${esc(i.layout)}</div><h2>动效（推测）</h2><div>${esc(i.motion)}</div><h2>调性</h2><div>${esc(i.mood)}</div><h2>配色</h2><div>${i.palette.map(esc).join(' · ')}</div>`;
+    }
+    h += `<h2>我的备注</h2><textarea id="note" placeholder="这个动效我想用在哪、喜欢什么…">${esc(state.notes[i.id] || '')}</textarea>`;
+    h += `<div class="btns"><button class="btn" data-pick="${esc(i.id)}">${state.picks.has(i.id) ? '移出选择' : '加入选择'}</button><button class="btn g" data-ed="${esc(i.id)}">在编辑器打开</button></div>`;
+  } else h += '<h2>详情</h2><div class="empty">点左边任意卡片查看缓动、字距、技术栈。</div><div class="keys"><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> 切换 · <kbd>空格</kbd> 选/不选 · <kbd>E</kbd> 在编辑器打开 · <kbd>/</kbd> 搜索 · 鼠标悬停卡片可预览缓动</div>';
+  h += `<h2>我的选择（${state.picks.size}）</h2><div class="picks">${[...state.picks.values()].map((p) => `<div data-go="${esc(p.id)}">${esc(p.name)}${state.notes[p.id] ? ' <small style="color:var(--mu)">· ' + esc(state.notes[p.id].slice(0, 18)) + '</small>' : ''}<span data-rm="${esc(p.id)}">✕</span></div>`).join('') || '<div class="empty">还没选。把喜欢的网站/动效加进来，再导出成白膜简报。</div>'}</div>`;
+  if (state.picks.size) h += `<div class="btns"><button class="btn" id="copy">复制白膜简报</button><button class="btn g" id="dl">下载 JSON</button><button class="btn g" id="clr">清空</button></div>`;
+  $('#side').innerHTML = h;
+  document.querySelectorAll('[data-ease]').forEach((r) => play(r));
+}
+function play(row) {
+  const b = bez(row.dataset.ease); const dot = row.querySelector('.dot'); if (!b || !dot) return;
+  dot.style.transition = 'none'; dot.style.transform = 'translateX(0)';
+  void dot.offsetWidth;
+  dot.style.transition = `transform 1s cubic-bezier(${b.join(',')})`; dot.style.transform = 'translateX(104px)';
+}
+function brief() {
+  const ps = [...state.picks.values()];
+  const L = ['# 白膜简报（由动效选择器导出）', '', '目标：用灰白方块和文字占位搭一个可滚动原型，保留下列动效的结构与节奏，不使用图片和品牌色。', ''];
+  for (const p of ps) {
+    L.push(`## ${p.name}`, `- 来源：${p.url}`); if (state.notes[p.id]) L.push(`- 我的备注：${state.notes[p.id]}`);
+    if (p.kind === 'site') {
+      if (p.h1) L.push(`- 标题：${p.h1.font} ${p.h1.size} / 字重 ${p.h1.weight} / 字距 ${p.h1.ls}em`);
+      if (p.easings.length) L.push(`- 缓动：${p.easings.slice(0, 3).map((e) => e.v).join('；')}`);
+      if (p.durations.length) L.push(`- 常见时长：${p.durations.map((d) => d.v).join('、')}`);
+      L.push(`- 技术：${p.tags.join('、') || '无库特征'}；滚动驱动元素 ${p.scrollDriven}`);
+    } else {
+      L.push(`- 设计点：${p.feature}`, `- 版式：${p.layout}`, `- 动效（推测，无精确时长）：${p.motion}`);
+    }
+    L.push('');
+  }
+  return L.join('\n');
+}
+function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); setTimeout(() => e.classList.remove('on'), 1400); }
+
+// Pins have no picture, so the card is tinted with the colours the pin was recorded with.
+const WORDS = { green: '#3f7a4f', blue: '#3a5fc0', navy: '#1b2a4a', teal: '#1f8a8a', orange: '#e8742a', red: '#d6232a', black: '#0a0a0a', 'near-black': '#111', white: '#f2f2f2', cream: '#efe8df', sand: '#d8cdb8', peach: '#f0b8a0', purple: '#6b4fa0', pink: '#e88aa8', yellow: '#f2c14e', gold: '#d9a82e', grey: '#8a8f98', gray: '#8a8f98', brown: '#7a5638', lime: '#bff04a', coral: '#e8725a', koi: '#e8742a', sunset: '#e8803a', ocean: '#1f6f8a', sky: '#7fb5e0', mountain: '#4f7a5a', burnt: '#b5522a' };
+function pinColors(i) {
+  const out = [];
+  for (const c of i.palette || []) { const h = String(c).match(/#[0-9a-f]{6}|#[0-9a-f]{3}\b/i); if (h) { out.push(h[0]); continue; } const w = String(c).toLowerCase().split(/[^a-z-]+/).find((x) => WORDS[x]); if (w) out.push(WORDS[w]); }
+  return out.slice(0, 3);
+}
+function pinBg(i) {
+  const c = pinColors(i); if (!c.length) return '';
+  const g = c.length > 1 ? 'linear-gradient(135deg,' + c.join(',') + ')' : c[0];
+  return 'background:linear-gradient(rgba(8,10,14,.66),rgba(8,10,14,.66)),' + g + ';--tx:#fff;color:#d5dae2';
+}
+const SERVED = location.protocol.startsWith('http');
+function sync(msg) { const el = document.getElementById('sync'); if (el) el.textContent = msg; }
+const out = () => [...state.picks.values()].map((p) => ({ ...p, note: state.notes[p.id] || undefined }));
+function savePicks() {
+  try { localStorage.setItem('picks', JSON.stringify([...state.picks])); } catch (e) {}
+  if (SERVED) fetch('/api/picks', { method: 'POST', body: JSON.stringify(out()) }).then((r) => r.json()).then((j) => sync('已保存到 motion-picks.json（' + j.n + ' 项）')).catch(() => sync('保存失败：服务器没开？'));
+}
+if (SERVED) fetch('/api/picks').then((r) => r.json()).then((a) => { if (Array.isArray(a) && a.length && !state.picks.size) { a.forEach((p) => state.picks.set(p.id, p)); try { localStorage.setItem('picks', JSON.stringify([...state.picks])); } catch (e) {} grid(); side(); } sync(a.length ? '已连接 · motion-picks.json（' + a.length + ' 项）' : '已连接 · 选择会自动保存到 motion-picks.json'); }).catch(() => {});
+else window.addEventListener('DOMContentLoaded', () => sync('未连接服务器：只存在本浏览器。运行 node serve.js 后用 localhost:8765/picker/ 打开可自动存成文件'));
+function toggle(id) { const i = LIB.find((x) => x.id === id); if (!i) return; state.picks.has(id) ? state.picks.delete(id) : state.picks.set(id, { id: i.id, name: i.name, url: i.url, kind: i.kind, h1: i.h1, easings: i.easings, durations: i.durations, tags: i.tags, scrollDriven: i.scrollDriven, feature: i.feature, layout: i.layout, motion: i.motion }); savePicks(); grid(); side(); }
+
+document.addEventListener('click', (e) => {
+  const t = e.target;
+  if (t.dataset.k) { state.kind = t.dataset.k; chips(); grid(); return; }
+  if (t.dataset.t) { state.tags.has(t.dataset.t) ? state.tags.delete(t.dataset.t) : state.tags.add(t.dataset.t); chips(); grid(); return; }
+  if (t.dataset.p) { toggle(t.dataset.p); return; }
+  if (t.dataset.v) { state.view = t.dataset.v; viewChips(); grid(); return; }
+  if (t.dataset.go) { select(t.dataset.go); return; }
+  if (t.dataset.ed) { openEd(t.dataset.ed); return; }
+  if (false) { window.open('../studio/index.html?item=' + encodeURIComponent(t.dataset.ed), '_blank'); return; }
+  if (t.dataset.pick) { toggle(t.dataset.pick); return; }
+  if (t.dataset.rm) { toggle(t.dataset.rm); return; }
+  if (t.id === 'copy') { navigator.clipboard.writeText(brief()).then(() => toast('已复制白膜简报')); return; }
+  if (t.id === 'dl' && window.showSaveFilePicker) { showSaveFilePicker({ suggestedName: 'motion-picks.json', types: [{ accept: { 'application/json': ['.json'] } }] }).then(async (h) => { const w = await h.createWritable(); await w.write(JSON.stringify(out(), null, 2)); await w.close(); toast('已保存'); }).catch(() => {}); return; }
+  if (t.id === 'dl') { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(out(), null, 2)], { type: 'application/json' })); a.download = 'motion-picks.json'; a.click(); return; }
+  if (t.id === 'clr') { state.picks.clear(); savePicks(); grid(); side(); return; }
+  const row = t.closest('[data-ease]'); if (row) { play(row); return; }
+  const card = t.closest('.card'); if (card) select(card.dataset.id);
+});
+function openEd(id) { state.used.add(id); localStorage.setItem('used', JSON.stringify([...state.used])); window.open('../studio/index.html?item=' + encodeURIComponent(id), '_blank'); grid(); }
+function select(id, scroll) { state.cur = id; grid(); side(); if (scroll) { const c = document.querySelector('.card.cur'); if (c) c.scrollIntoView({ block: 'nearest' }); } }
+document.addEventListener('input', (e) => { if (e.target.id === 'note' && state.cur) { const v = e.target.value; v ? (state.notes[state.cur] = v) : delete state.notes[state.cur]; localStorage.setItem('notes', JSON.stringify(state.notes)); clearTimeout(state._nt); state._nt = setTimeout(() => { if (state.picks.has(state.cur)) savePicks(); }, 500); } });
+$('#sort').addEventListener('change', (e) => { state.sort = e.target.value; grid(); });
+document.addEventListener('keydown', (e) => {
+  const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+  if (e.key === '/' && !typing) { e.preventDefault(); $('#q').focus(); return; }
+  if (e.key === 'Escape') { document.activeElement.blur(); return; }
+  if (typing) return;
+  const L = state.list || [], idx = L.findIndex((x) => x.id === state.cur);
+  const cols = Math.max(1, Math.floor($('#grid').clientWidth / 264));
+  const mv = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: cols, ArrowUp: -cols }[e.key];
+  if (mv) { e.preventDefault(); const n = idx < 0 ? 0 : Math.min(L.length - 1, Math.max(0, idx + mv)); if (L[n]) select(L[n].id, true); return; }
+  if (e.key === ' ' && state.cur) { e.preventDefault(); toggle(state.cur); return; }
+  if ((e.key === 'e' || e.key === 'E') && state.cur) openEd(state.cur);
+});
+$('#q').addEventListener('input', (e) => { state.q = e.target.value; grid(); });
+viewChips(); chips(); grid(); side();
+</script>
+</body>
+</html>

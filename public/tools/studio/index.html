@@ -1,0 +1,1015 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>D.M studio</title>
+<style>
+:root{--bg:#14161a;--pn:#1c1f25;--ln:#2d323b;--tx:#e8eaee;--mu:#8b93a1;--ac:#ff7a3d}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--tx);font:13px/1.45 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;height:100vh;display:grid;grid-template-columns:230px 1fr 270px;grid-template-rows:48px 1fr 56px;overflow:hidden}
+header{grid-column:1/4;display:flex;align-items:center;gap:10px;padding:0 14px;border-bottom:1px solid var(--ln);background:var(--pn)}
+header h1{font-size:15px;margin-right:10px}
+button,select,input,textarea{font:inherit;color:var(--tx);background:#262a32;border:1px solid var(--ln);border-radius:6px;padding:5px 9px}
+button{cursor:pointer}button:hover{border-color:var(--ac)}
+button.pri{background:var(--ac);border-color:var(--ac);color:#111;font-weight:600}
+aside{background:var(--pn);overflow:auto;padding:12px}
+aside.l{border-right:1px solid var(--ln)}aside.r{border-left:1px solid var(--ln)}
+aside h3{font-size:11px;letter-spacing:.08em;color:var(--mu);margin:14px 0 6px;text-transform:uppercase}aside h3:first-child{margin-top:0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.grid2 button{padding:8px 4px}
+.ll{display:flex;align-items:center;gap:6px;padding:5px 7px;border:1px solid var(--ln);border-radius:6px;margin-bottom:4px;cursor:pointer}
+.ll.sel{border-color:var(--ac);background:#2a2420}
+.ll span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ll button{padding:0 6px}
+main{display:grid;place-items:center;overflow:hidden;background:#0d0e11;position:relative}
+#wrap{position:absolute;left:50%;top:50%;width:1280px;height:720px;margin:-360px 0 0 -640px;transform-origin:50% 50%}
+#stage{position:absolute;inset:0;background:#f1f1ee;overflow:hidden;perspective:1100px;perspective-origin:50% 40%;box-shadow:0 10px 50px rgba(0,0,0,.5)}
+.L{position:absolute;cursor:grab;user-select:none;touch-action:none;transform-origin:50% 50%;white-space:pre;line-height:.95;text-align:center}
+.L.sel{outline:2px dashed var(--ac);outline-offset:6px}
+.L svg{display:block;width:100%;height:100%;overflow:visible}
+.P{pointer-events:none;cursor:default;white-space:normal}.L.P.sel{outline:none}
+.P .hit{pointer-events:stroke;cursor:grab}.P .ph{visibility:hidden;pointer-events:all;cursor:grab}.P .pl{visibility:hidden}.P.sel .ph,.P.sel .pl{visibility:visible}
+.hd{position:absolute;right:-14px;bottom:-14px;width:16px;height:16px;border-radius:50%;background:var(--ac);cursor:nwse-resize;display:none;z-index:9}
+.L.sel .hd{display:block}
+.rot{position:absolute;left:50%;top:-34px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:#fff;border:2px solid var(--ac);cursor:grab;display:none}
+.L.sel .rot{display:block}
+footer{grid-column:1/4;border-top:1px solid var(--ln);background:var(--pn);display:flex;align-items:center;gap:12px;padding:0 14px}
+footer input[type=range]{flex:1}
+.fld{display:grid;grid-template-columns:62px 1fr;gap:6px;align-items:center;margin-bottom:6px}
+.fld label{color:var(--mu);font-size:12px}
+.fld input[type=range]{padding:0;width:100%}
+.fld input[type=color]{padding:0;height:26px;width:100%}
+.fld input,.fld select,.fld textarea{width:100%}
+.hint{color:var(--mu);font-size:11.5px;margin-top:6px}
+kbd{background:#262a32;border:1px solid var(--ln);border-radius:4px;padding:0 4px;font-size:11px}
+.empty{color:var(--mu);padding:20px 0;text-align:center}
+.pv{position:absolute;left:10px;top:10px;background:rgba(0,0,0,.6);color:#fff;padding:2px 8px;border-radius:4px;font-size:11px;z-index:30}
+</style>
+</head>
+<body>
+<header><h1>白膜编辑器</h1>
+  <button id="bNew">清空</button>
+  <button id="bExp">下载 JSON</button>
+  <button class="pri" id="bExpA" title="打开就播，点击重播">导出网页·加载即播</button><button class="pri" id="bExpS" title="滚动页面驱动动效">导出网页·滚动驱动</button>
+  <label><button onclick="document.getElementById('fImp').click()">载入 JSON</button><input id="fImp" type="file" accept=".json" hidden></label>
+  <button class="pri" id="bSc">长页面（0）</button><button id="bRef" title="把原站截图/参考图叠在画布上对照（不会导出）">参考图</button><input id="fRef" type="file" accept="image/*" hidden><button id="bPal" title="用配色神器里选的那套重新上色">套用配色</button><button id="bPic">载入选择器 JSON（取缓动）</button><input id="fPic" type="file" accept=".json" hidden>
+  <span style="margin-left:auto;color:var(--mu)">拖动 = 移动 · 橙点 = 缩放 · 白点 = 旋转 · <kbd>Del</kbd> 删除 · <kbd>方向键</kbd> 微调</span>
+</header>
+
+<aside class="l">
+  <h3>模板</h3>
+  <div class="grid2" id="tpl"></div>
+  <h3>加文字</h3>
+  <div class="grid2"><button data-add="text">＋ 文字</button><button data-add="num">＋ 大数字</button><button data-add="path">＋ 曲线字</button></div>
+  <h3>加物体</h3>
+  <div class="grid2" id="objs"></div>
+  <button style="width:100%;margin-top:6px" id="bImg">＋ 上传图片 / 抠图 PNG</button><input id="fImg" type="file" accept="image/*" hidden>
+  <h3>图层（上面的盖住下面的）</h3>
+  <div id="layers"></div>
+</aside>
+
+<main><div id="wrap"><div id="stage"></div></div><div class="pv" id="pv" hidden>预览中…</div></main>
+
+<aside class="r" id="props"></aside>
+
+<footer>
+  <button class="pri" id="bPlay">▶ 预览动效</button>
+  <span style="color:var(--mu)">进度</span><input type="range" id="prog" min="0" max="1000" value="1000">
+  <span id="pn" style="width:40px;text-align:right">100%</span>
+  <span style="color:var(--mu)">缓动</span><select id="ease"></select>
+  <span style="color:var(--mu)">时长</span><input id="dur" type="number" value="2.4" step=".2" min=".4" style="width:64px"><span style="color:var(--mu)">秒</span>
+</footer>
+
+<script src="../picker/data.js"></script>
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const W = 1280, H = 720;
+const FONTS = ['Impact, "Arial Black", sans-serif', '"Arial Black", Arial, sans-serif', 'Georgia, serif', '"Times New Roman", serif', '"Courier New", monospace', '"Microsoft YaHei", "PingFang SC", sans-serif', 'SimHei, "Heiti SC", sans-serif', 'KaiTi, "Kaiti SC", serif', 'system-ui, sans-serif'];
+const FNAME = ['Impact 粗黑', 'Arial Black', 'Georgia 衬线', 'Times 衬线', '等宽 Courier', '微软雅黑', '黑体', '楷体', '系统默认'];
+const EASES = { '丝滑出（0.19,1,0.22,1）': [.19, 1, .22, 1], '柔和（0.23,1,0.32,1）': [.23, 1, .32, 1], '标准（0.4,0,0.2,1）': [.4, 0, .2, 1], '线性': [0, 0, 1, 1], 'ease-in-out': [.42, 0, .58, 1] };
+const SHAPES = {
+  person: '<svg viewBox="0 0 60 120"><circle cx="30" cy="12" r="11" fill="currentColor"/><rect x="10" y="26" width="40" height="46" rx="12" fill="currentColor"/><rect x="16" y="68" width="12" height="50" rx="3" fill="currentColor" opacity=".8"/><rect x="32" y="68" width="12" height="50" rx="3" fill="currentColor" opacity=".8"/></svg>',
+  ship: '<svg viewBox="0 0 160 100"><path d="M6 62h148l-22 30H30z" fill="currentColor"/><rect x="42" y="36" width="64" height="26" rx="3" fill="currentColor" opacity=".85"/><rect x="62" y="16" width="26" height="20" rx="2" fill="currentColor" opacity=".7"/><rect x="108" y="22" width="10" height="40" fill="currentColor" opacity=".6"/></svg>',
+  ball: '<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="currentColor"/><path d="M50 22l22 16-8 26H36l-8-26z" fill="#fff" opacity=".55"/><path d="M2 50h96M50 2v96" stroke="#fff" stroke-opacity=".25" stroke-width="2"/></svg>',
+  bar: '<svg viewBox="0 0 100 100" preserveAspectRatio="none"><rect width="100" height="100" fill="currentColor"/></svg>',
+  fish: '<svg viewBox="0 0 100 56"><path d="M4 28C20 4 50 2 68 22L98 4 90 28 98 52 68 34C50 54 20 52 4 28Z" fill="currentColor"/><circle cx="20" cy="24" r="3" fill="#fff" opacity=".8"/><path d="M40 14C50 22 50 34 40 42" stroke="#000" stroke-opacity=".15" stroke-width="2" fill="none"/></svg>',
+  tornL: '<svg viewBox="0 0 100 100" preserveAspectRatio="none"><defs><filter id="tb" x="-20%" y="-5%" width="140%" height="110%"><feGaussianBlur stdDeviation="1.6"/></filter></defs><path d="M11.9 0.0L15.5 2.5L8.5 5.0L12.7 7.5L11.5 10.0L15.1 12.5L8.2 15.0L18.4 17.5L12.8 20.0L14.2 22.5L10.1 25.0L17.5 27.5L13.4 30.0L11.2 32.5L12.0 35.0L12.6 37.5L13.5 40.0L11.9 42.5L12.5 45.0L14.9 47.5L9.1 50.0L11.0 52.5L16.0 55.0L19.2 57.5L8.6 60.0L14.5 62.5L16.1 65.0L12.2 67.5L11.3 70.0L15.5 72.5L13.5 75.0L13.0 77.5L9.0 80.0L19.4 82.5L11.5 85.0L12.6 87.5L12.4 90.0L13.5 92.5L8.9 95.0L17.5 97.5L10.7 100.0L100 100L100 0Z" fill="#000" opacity=".35" filter="url(#tb)"/><path d="M7.800000000000001 0.0L11.4 2.5L4.4 5.0L8.6 7.5L7.4 10.0L11 12.5L4.1 15.0L14.299999999999999 17.5L8.700000000000001 20.0L10.1 22.5L6 25.0L13.4 27.5L9.3 30.0L7.1 32.5L7.9 35.0L8.5 37.5L9.4 40.0L7.800000000000001 42.5L8.4 45.0L10.8 47.5L5 50.0L6.9 52.5L11.9 55.0L15.1 57.5L4.5 60.0L10.4 62.5L12 65.0L8.1 67.5L7.200000000000001 70.0L11.4 72.5L9.4 75.0L8.9 77.5L4.9 80.0L15.299999999999999 82.5L7.4 85.0L8.5 87.5L8.3 90.0L9.4 92.5L4.800000000000001 95.0L13.4 97.5L6.6 100.0L100 100L100 0Z" fill="#fff"/><path d="M10.4 0.0L14.0 2.5L7.0 5.0L11.2 7.5L10.0 10.0L13.6 12.5L6.7 15.0L16.9 17.5L11.3 20.0L12.7 22.5L8.6 25.0L16.0 27.5L11.9 30.0L9.7 32.5L10.5 35.0L11.1 37.5L12.0 40.0L10.4 42.5L11.0 45.0L13.4 47.5L7.6 50.0L9.5 52.5L14.5 55.0L17.7 57.5L7.1 60.0L13.0 62.5L14.6 65.0L10.7 67.5L9.8 70.0L14.0 72.5L12.0 75.0L11.5 77.5L7.5 80.0L17.9 82.5L10.0 85.0L11.1 87.5L10.9 90.0L12.0 92.5L7.4 95.0L16.0 97.5L9.2 100.0L100 100L100 0Z" fill="currentColor"/></svg>',
+  curlD: '<svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M70 0H100V30Z" fill="currentColor"/></svg>',
+  curlTR: '<svg viewBox="0 0 100 100" preserveAspectRatio="none"><defs><linearGradient id="pg2" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#aeb2b9"/></linearGradient><filter id="pb2" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.5"/></filter></defs><path d="M100 0V100Q100 72 40 6Q70 2 100 0Z" fill="currentColor"/><path d="M40 6Q100 40 100 100Q70 80 36 36Z" fill="#000" opacity=".3" filter="url(#pb2)"/><path d="M40 6Q100 72 100 100Q96 50 40 6Z" fill="url(#pg2)"/></svg>',
+  peel: '<svg viewBox="0 0 100 100" preserveAspectRatio="none"><defs><linearGradient id="pg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#b9bcc2"/></linearGradient><filter id="pb" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.2"/></filter></defs><path d="M100 45Q72 56 45 100Q80 90 100 56Z" fill="#000" opacity=".35" filter="url(#pb)"/><path d="M0 0H100V45Q72 56 45 100H0Z" fill="currentColor"/><path d="M100 45Q72 56 45 100Q58 62 100 45Z" fill="url(#pg)"/></svg>',
+  peelTR: '<svg viewBox="0 0 100 100" preserveAspectRatio="none"><defs><linearGradient id="pg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#b9bcc2"/></linearGradient><filter id="pb" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.2"/></filter></defs><path d="M100 55Q72 44 45 0Q80 10 100 44Z" fill="#000" opacity=".35" filter="url(#pb)"/><path d="M0 100H100V55Q72 44 45 0H0Z" fill="currentColor"/><path d="M100 55Q72 44 45 0Q58 38 100 55Z" fill="url(#pg)"/></svg>',
+  box: '<svg viewBox="0 0 100 100"><path d="M50 4l42 20v52L50 96 8 76V24z" fill="currentColor"/><path d="M50 4l42 20-42 20L8 24z" fill="#fff" opacity=".4"/><path d="M50 44v52" stroke="#000" stroke-opacity=".25" stroke-width="2"/></svg>',
+  car: '<svg viewBox="0 0 160 80"><path d="M8 52l14-22h82l28 22h20v14H8z" fill="currentColor"/><circle cx="42" cy="66" r="12" fill="#222"/><circle cx="122" cy="66" r="12" fill="#222"/></svg>',
+  plane: '<svg viewBox="0 0 160 80"><path d="M4 40l60-8 30-28h14l-14 28 44 4v8l-44 4 14 28h-14L64 48z" fill="currentColor"/></svg>'
+};
+const ONAME = { tornL: '撕边纸(左边撕开)', curlD: '卷角·随进度掀起', curlTR: '卷角(右上)', peel: '翻角(右下)', peelTR: '翻角(右上)', person: '人', ship: '船', ball: '球', box: '方块', bar: '色块', fish: '鱼', car: '车', plane: '飞机' };
+const OSIZE = { tornL: [500, 700], curlD: [900, 900], curlTR: [200, 200], peel: [400, 400], peelTR: [400, 400], person: [90, 180], ship: [260, 160], ball: [150, 150], box: [160, 160], bar: [300, 120], fish: [220, 124], car: [260, 130], plane: [280, 140] };
+
+const PH = (a, b, c) => 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 380"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + a + '"/><stop offset=".62" stop-color="' + b + '"/><stop offset="1" stop-color="' + c + '"/></linearGradient></defs><rect width="300" height="380" fill="url(#g)"/><circle cx="215" cy="95" r="34" fill="#fff" opacity=".55"/><path d="M0 300 L70 200 L130 270 L200 170 L300 290 V380 H0Z" fill="#000" opacity=".28"/></svg>');
+const VID = (id, x, y, w, h, o = {}) => Object.assign({ id: 0, type: 'obj', shape: 'vid', src: String(id), x, y, w, h, color: '#777', rot: 0, persp: 0, shadow: 0, glow: 0, move: [0, 0], scale: 1, fade: 0 }, o);
+const IMG = (src, x, y, w, h, o = {}) => Object.assign({ id: 0, type: 'obj', shape: 'img', src, x, y, w, h, color: '#777', rot: 0, persp: 0, shadow: 1, glow: 0, move: [0, 0], scale: 1, fade: 0 }, o);
+const BG = (c, bg = 'l') => Object.assign(O('bar', 640, 360, 1, { w: 1300, h: 760, color: c, shadow: 0 }), { bg });
+const LN = (pts, w, c, dl, o = {}) => P(' ', pts, Object.assign({ size: 10, road: 1, roadW: w, roadColor: c, draw: 1, delay: dl }, o));
+const RT = (pts, o = {}) => P(' ', pts, Object.assign({ size: 10, road: 1, roadW: 120, roadColor: '#5b2a4e' }, o));
+const STK = (t, x, y, w, c, rot, mv, dl) => [O('bar', x, y, 1, { w, h: 54, color: c, rot, rad: 12, shadow: 0, move: mv, scale: .2, fade: 1, delay: dl }), T(t, x, y, 15, { font: 0, color: '#111', weight: 400, track: .08, rot, move: mv, scale: .2, fade: 1, delay: dl })];
+const TPL = {
+  '地图连线分销': () => {
+    const H = [760, 520], D = [[430, 200], [570, 140], [720, 130], [880, 180], [960, 320], [370, 400]];
+    return [BG('#f6f4f1'), O('bar', 640, 380, 1, { w: 560, h: 520, color: '#dcdad6', rad: 230, shadow: 0, scale: .7, fade: 1 }),
+      ...D.map((d, i) => LN([H, [H[0] - 60, 330 + i * 10], [d[0] + 60, d[1] + 80], d], 4, '#ff7a1a', .1 + i * .1)),
+      O('ball', H[0], H[1], .35, { color: '#ff7a1a', shadow: 0, scale: .3, fade: 1 }),
+      ...D.map((d, i) => O('box', d[0], d[1], .55, { color: '#b9b6b0', shadow: 1, scale: .2, fade: 1, delay: .3 + i * .1 })),
+      T('Distribuição', 250, 585, 42, { font: 1, color: '#ff7a1a', track: 0, move: [-60, 0], fade: 1 }),
+      T('nacional que conecta projetos', 250, 630, 22, { font: 5, weight: 700, color: '#222', track: 0, move: [-60, 0], fade: 1 })]; },
+  '航线上的船': () => [BG('#1e3a52', 'd'),
+    O('bar', 130, 360, 1, { w: 330, h: 800, color: '#d9d2c4', rad: 90, shadow: 0, move: [-120, 0], fade: 1 }),
+    O('bar', 1150, 360, 1, { w: 330, h: 800, color: '#c9a77c', rad: 90, shadow: 0, move: [120, 0], fade: 1 }),
+    RT([[300, 640], [450, 500], [700, 300], [900, 60]], { roadW: 1, roadColor: '#fff' }),
+    RT([[540, 780], [620, 600], [780, 500], [1000, 300]], { roadW: 1, roadColor: '#fff' }),
+    O('ship', 600, 400, 1.2, { color: '#a9452f', followIdx: 3, t0: .05, t1: .85, orient: 1, shadow: 1 }),
+    O('ship', 800, 400, .8, { color: '#2e5c4a', followIdx: 4, t0: .05, t1: .85, orient: 1, shadow: 1 }),
+    LN([[330, 150], [400, 80], [480, 120], [540, 220]], 2, '#e8e0d0', .3), LN([[300, 300], [450, 280], [500, 330], [520, 380]], 2, '#e8e0d0', .4), LN([[1000, 560], [900, 600], [760, 520], [700, 480]], 2, '#e8e0d0', .5),
+    T('SEA ROUTES', 640, 670, 26, { font: 0, color: '#e8e0d0', weight: 400, track: .4, fade: 1, delay: .6 })],
+  'HELLO World 人像字': () => [BG('#c8201c', 'd'),
+    T('HELLO', 640, 530, 170, { font: 1, color: '#fff', track: .04, move: [0, 60], fade: 1, delay: .2 }),
+    O('person', 640, 300, 3.4, { color: '#1a0e0e', shadow: 0, move: [0, 120], scale: .9, fade: 1 }),
+    T('World', 710, 585, 130, { font: 2, weight: 400, ital: 1, color: '#fff', track: 0, move: [-120, 0], fade: 1, delay: .4 }),
+    T('Open your eyes and look the vibes of your world.', 640, 670, 15, { font: 5, weight: 400, color: '#fff', track: .05, fade: 1, delay: .6 }),
+    T('DESIGN BY ALESHA', 640, 40, 12, { font: 0, color: '#fff', weight: 400, track: .3, fade: 1 })],
+  '双路小车': () => [BG('#f2a516'),
+    RT([[520, -40], [760, 200], [240, 400], [560, 800]], { roadW: 130, draw: 1 }),
+    RT([[720, -40], [980, 200], [440, 420], [780, 800]], { roadW: 130, draw: 1, delay: .1 }),
+    O('car', 560, 400, 1, { color: '#e2492d', followIdx: 1, t0: .08, t1: .6, orient: 1, shadow: 1, delay: .2 }),
+    O('car', 760, 400, 1, { color: '#7fc4d8', followIdx: 2, t0: .08, t1: .6, orient: 1, shadow: 1, delay: .3 })],
+  '红牛海报 车沿红路': () => [BG('#f1e6d0'),
+    RT([[-40, 560], [500, 420], [760, 720], [1320, 600]], { roadW: 70, roadColor: '#d6301f', draw: 1 }),
+    O('car', 300, 400, 1.6, { color: '#2f5f8f', followIdx: 1, t0: .05, t1: .6, orient: 1, shadow: 1, delay: .2 }),
+    T('Doing Anything,', 940, 110, 42, { font: 2, weight: 700, color: '#222', track: 0, move: [60, 0], fade: 1 }),
+    T('But Crash', 940, 160, 42, { font: 2, weight: 700, color: '#222', track: 0, move: [60, 0], fade: 1, delay: .05 }),
+    T('Red Bull', 640, 680, 26, { font: 1, color: '#d6301f', track: 0, fade: 1, delay: .5 })],
+  '撕纸揭示': () => [BG('#144a82', 'd'),
+    ...[0, 1, 2, 3, 4, 5, 6].map((i) => O('bar', 220 + i * 140, 400, 1, { w: 60, h: 120, color: '#f2f6fa', shadow: 0, scale: .9, fade: 1, delay: .5 })),
+    O('bar', 640, 400, 1, { w: 1400, h: 190, color: '#d98a5a', rot: -2, shadow: 1, move: [-1300, 0], delay: 0 }),
+    ...[0, 1, 2, 3, 4, 5, 6].map((i) => O('bar', 220 + i * 140, 400, 1, { w: 62, h: 100, color: '#7a2f20', rot: -2, shadow: 0, move: [-1300, 0], delay: .05 })),
+    O('bar', 640, 292, 1, { w: 1400, h: 14, color: '#fff', rot: -2, shadow: 1, move: [-1300, 0], delay: 0 }),
+    O('bar', 640, 508, 1, { w: 1400, h: 14, color: '#fff', rot: -2, shadow: 1, move: [-1300, 0], delay: 0 }),
+    O('ball', 150, 400, .3, { color: '#fff', shadow: 1, move: [-200, 0], fade: 1 })],
+  'OWN THE FIELD': () => [BG('#ececec'),
+    T('OWN THE', 640, 470, 140, { font: 1, color: '#aab0b6', track: .02, move: [0, 60], fade: 1, delay: .15 }),
+    T('FIELD', 640, 640, 250, { font: 1, color: '#aab0b6', track: .02, persp: 62, move: [0, 240], scale: .7, fade: 1, delay: .25 }),
+    O('person', 640, 290, 2.3, { color: '#c8102e', shadow: 1, move: [0, -160], scale: .8, fade: 1 }),
+    O('bar', 1160, 660, 1, { w: 130, h: 50, color: '#c8102e', shadow: 0, move: [60, 0], fade: 1, delay: .6 }),
+    T('GOOD LUCK', 1160, 660, 14, { font: 0, color: '#fff', weight: 400, track: .15, fade: 1, delay: .6 })],
+  'ANT-MAN 标题': () => [BG('#b3121a', 'd'),
+    ...[['#2a0608', 1000], ['#e8541a', 780], ['#b3121a', 580], ['#f2b134', 400], ['#120305', 240]].map(([c, w], i) => O('bar', 640, 300, 1, { w, h: w, color: c, rot: 45, shadow: 0, scale: 3 - i * .3, fade: 1, delay: i * .08 })),
+    O('person', 640, 300, .7, { color: '#000', rot: 20, shadow: 0, scale: 4, fade: 1, delay: .45 }),
+    T('ANT-MAN', 640, 600, 170, { font: 0, color: '#e03a1c', track: .03, shadow: 1, move: [0, 80], fade: 1, delay: .5 }),
+    T('SCREENPLAY BY', 640, 680, 14, { font: 0, color: '#fff', weight: 400, track: .3, fade: 1, delay: .7 })],
+  '斜切网页': () => [BG('#141414', 'd'),
+    O('bar', 640, 200, 1, { w: 1700, h: 230, color: '#f2f2f0', rot: -22, shadow: 1, move: [-900, 0] }),
+    O('bar', 640, 400, 1, { w: 1700, h: 230, color: '#d3d3d0', rot: 22, shadow: 1, move: [900, 0], delay: .1 }),
+    O('bar', 640, 600, 1, { w: 1700, h: 230, color: '#2d2d2d', rot: -22, shadow: 1, move: [-900, 0], delay: .2 }),
+    IMG(PH('#f0a060', '#a05020', '#201008'), 960, 150, 300, 170, { shadow: 1, spin: -80, move: [300, 0], fade: 1, delay: .4 }),
+    IMG(PH('#f4d98b', '#c98a3d', '#3a2410'), 320, 370, 260, 160, { shadow: 1, spin: 80, move: [-300, 0], fade: 1, delay: .5 }),
+    T('AUTO SERVICE', 400, 150, 40, { font: 1, color: '#111', track: .05, rot: -22, fade: 1, delay: .6 }),
+    T('quality · speed · trust', 900, 430, 24, { font: 5, weight: 400, color: '#111', track: .1, rot: 22, fade: 1, delay: .7 })],
+  'growth 植物首页': () => [BG('#14301f', 'd'),
+    ...[0, 1, 2, 3].map((i) => IMG(PH('#2f6b3f', '#1c4a2a', '#0c2615'), 200 + i * 290, 130, 300, 260, { rad: 30, scale: .6, fade: 1, spin: i % 2 ? -70 : 70, move: [0, -60], delay: i * .05 })),
+    T('growth', 640, 250, 300, { font: 5, weight: 800, color: '#f4f1e8', track: -.03, scale: .6, fade: 1, move: [0, 80], delay: .15 }),
+    T('Petal power', 1050, 372, 22, { font: 5, weight: 400, color: '#cfe0cf', track: .05, fade: 1, delay: .4 }),
+    O('bar', 640, 430, 1, { w: 1180, h: 80, color: '#e7e3d8', rad: 40, shadow: 0, move: [0, 60], fade: 1, delay: .45 }),
+    T('Plants for the People', 340, 430, 30, { font: 5, weight: 700, color: '#14301f', track: 0, fade: 1, delay: .5 }),
+    ...[0, 1, 2].map((i) => IMG(PH('#3d8250', '#1f5230', '#0d2a17'), 270 + i * 370, 590, 330, 190, { rad: 28, spin: i % 2 ? 60 : -60, move: [0, 140], fade: 1, delay: .55 + i * .08 })),
+    T('New Plants', 200, 690, 44, { font: 5, weight: 800, color: '#f4f1e8', track: 0, fade: 1, delay: .8 })],
+  'Image by image 拼合': () => { const n = 6, X0 = 240, W = 800 / n; return [BG('#2d3a33', 'd'),
+    T('Image by image', 250, 70, 34, { font: 5, weight: 400, color: '#fff', track: 0, fade: 1 }),
+    ...Array.from({ length: n }, (_, i) => Object.assign(IMG(PH('#f0e4d0', '#9a6a45', '#2a3a2a'), X0 + W * (i + .5), 290, W + 1, 340, { shadow: 0, move: [0, i % 2 ? 360 : -360], fade: 1, delay: i * .08 }), { cut: [i / n, (i + 1) / n], fw: 800 })),
+    IMG(PH('#c8864f', '#7a4a2a', '#2a1a10'), 400, 560, 300, 150, { move: [-200, 0], fade: 1, delay: .6 }),
+    IMG(PH('#a8c4d4', '#5a8a6a', '#1a3a2a'), 880, 560, 460, 150, { move: [200, 0], fade: 1, delay: .7 })]; },
+  'STRUCTURES 红绳立方': () => [BG('#e8e8e8'),
+    T('STRUCTURES', 420, 100, 64, { font: 0, color: '#111', track: .01, move: [-80, 0], fade: 1 }),
+    T('THAT MOVE', 420, 170, 64, { font: 0, color: '#111', track: .01, move: [-80, 0], fade: 1, delay: .05 }),
+    T('THE WORLD', 420, 240, 64, { font: 0, color: '#9a9a9a', track: .01, move: [-80, 0], fade: 1, delay: .1 }),
+    LN([[640, 400], [500, 340], [300, 330], [120, 200]], 8, '#d6301f', .2), LN([[640, 400], [800, 300], [900, 200], [1020, 60]], 8, '#d6301f', .25),
+    LN([[640, 400], [520, 500], [300, 560], [100, 640]], 8, '#d6301f', .3), LN([[640, 400], [780, 500], [900, 620], [1040, 700]], 8, '#d6301f', .35),
+    O('box', 640, 400, 2.2, { color: '#8a8a88', shadow: 1, scale: .3, fade: 1, move: [0, -200] }),
+    O('bar', 640, 690, 1, { w: 1280, h: 60, color: '#111', shadow: 0, move: [0, 80], delay: .5 }),
+    T('PRECISION IN EVERY DETAIL', 300, 690, 24, { font: 0, color: '#fff', track: .05, fade: 1, delay: .6 })],
+  'TRAVEL 斜条照片': () => [BG('#0f6b5a', 'd'),
+    T('TRAVEL', 250, 250, 74, { font: 5, weight: 800, color: '#fff', track: 0, move: [-100, 0], fade: 1 }),
+    T('THE WORLD', 270, 330, 74, { font: 5, weight: 800, color: '#fff', track: 0, move: [-100, 0], fade: 1, delay: .08 }),
+    T('Discover new destinations', 270, 420, 20, { font: 5, weight: 400, color: '#cfe8e0', track: .02, fade: 1, delay: .3 }),
+    ...[['#7fb3c9', '#3a7a8a', '#15353a', 720], ['#e0b080', '#8a6a4a', '#2a2a2a', 880], ['#a8d4c8', '#3a9a8a', '#0f4a42', 1040]].map(([a, b, c, x], i) => IMG(PH(a, b, c), x, 370, 170, 620, { clip: 'rect', rot: 22, rad: 80, shadow: 1, move: [0, i % 2 ? 500 : -500], fade: 1, delay: .15 + i * .12 }))],
+  'Quiet Row 地产': () => { const n = 5, X0 = 700, W = 480 / n; return [BG('#efeeea'),
+    T('Quiet Row', 150, 36, 14, { font: 5, weight: 700, color: '#222', track: 0, fade: 1 }),
+    T('WEBSITE FOR 6 TOWNHOUSE COLLECTION', 640, 36, 11, { font: 5, weight: 400, color: '#777', track: .15, fade: 1 }),
+    T('Quiet', 330, 260, 190, { font: 5, weight: 200, color: '#1a1a1a', track: -.02, move: [-120, 0], fade: 1, delay: .15 }),
+    T('Row', 450, 420, 190, { font: 5, weight: 200, color: '#1a1a1a', track: -.02, move: [-120, 0], fade: 1, delay: .3 }),
+    T('Townhouses designed for calm, light and space.', 300, 540, 15, { font: 5, weight: 400, color: '#555', track: 0, fade: 1, delay: .6 }),
+    ...Array.from({ length: n }, (_, i) => Object.assign(IMG(PH('#d8b894', '#8a6a4a', '#2a2a22'), X0 + W * (i + .5), 370, W + 1, 560, { shadow: 0, move: [0, i % 2 ? 560 : -560], fade: 1, delay: i * .08 }), { clip: 'rect', cut: [i / n, (i + 1) / n], fw: 480 })),
+    IMG(PH('#e8d8c0', '#a08a6a', '#3a3a2a'), 190, 640, 180, 100, { spin: 70, move: [-100, 0], fade: 1, delay: .7 })]; },
+  'QR 第一次到访': () => [BG('#dcdcda'),
+    O('bar', 320, 360, 1, { w: 640, h: 760, color: '#c2c2c0', shadow: 0, move: [-640, 0] }),
+    IMG(PH('#d8c4a8', '#8a6a4a', '#2a2a22'), 330, 340, 190, 340, { clip: 'rect', shadow: 1, scale: .9, fade: 1, spin: 60, move: [0, 80], delay: .25 }),
+    T('A first visit to', 900, 320, 44, { font: 5, weight: 300, color: '#1a1a1a', track: -.01, move: [60, 0], fade: 1, delay: .35 }),
+    T('Quiet Row', 870, 372, 44, { font: 5, weight: 300, color: '#1a1a1a', track: -.01, move: [60, 0], fade: 1, delay: .42 }),
+    T('A collection of three-storey townhouses.', 880, 430, 13, { font: 5, weight: 400, color: '#666', track: 0, fade: 1, delay: .6 }),
+    ...[0, 1, 2, 3, 4, 5].map((i) => IMG(PH('#e0d2bc', '#8a7a5a', '#2a2a22'), 150 + i * 62, 670, 52, 36, { clip: 'rect', shadow: 0, move: [0, 40], fade: 1, delay: .7 + i * .05 }))],
+  'QR Geist 字体页': () => [BG('#f4f4f2'),
+    T('Geist', 230, 300, 190, { font: 5, weight: 300, color: '#111', track: -.03, move: [-100, 0], fade: 1 }),
+    T('ExtraLight  Regular  Medium', 330, 430, 26, { font: 5, weight: 300, color: '#222', track: 0, fade: 1, delay: .25 }),
+    T('Light across', 960, 290, 46, { font: 5, weight: 300, color: '#111', track: -.01, move: [80, 0], fade: 1, delay: .2 }),
+    T('the façade.', 930, 345, 46, { font: 5, weight: 300, color: '#111', track: -.01, move: [80, 0], fade: 1, delay: .28 }),
+    ...['#e6e6e4', '#c9c9c7', '#9a9a98', '#5a5a58', '#111'].map((c, i) => O('bar', 220 + i * 210, 600, 1, { w: 210, h: 36, color: c, shadow: 0, move: [0, 80], fade: 1, delay: .4 + i * .08 }))],
+  'QR 线稿加折叠栏': () => [BG('#f2f2f0'),
+    T('Quiet', 270, 220, 150, { font: 5, weight: 200, color: '#1a1a1a', track: -.02, move: [-100, 0], fade: 1 }),
+    T('Row', 360, 360, 150, { font: 5, weight: 200, color: '#1a1a1a', track: -.02, move: [-100, 0], fade: 1, delay: .1 }),
+    ...[[[760, 560], [760, 200], [1180, 200], [1180, 560]], [[760, 560], [1180, 560]], [[760, 330], [1180, 330]], [[870, 200], [870, 560]], [[970, 200], [970, 560]], [[1070, 200], [1070, 560]], [[740, 200], [800, 130], [1140, 130], [1200, 200]]].map((p, i) => LN(p.length > 2 ? p : [p[0], [(p[0][0] * 2 + p[1][0]) / 3, (p[0][1] * 2 + p[1][1]) / 3], [(p[0][0] + p[1][0] * 2) / 3, (p[0][1] + p[1][1] * 2) / 3], p[1]], 2, '#777', .1 + i * .08)),
+    ...['Private entrances', 'Living levels', 'Floor plans'].map((t, i) => [O('bar', 270, 520 + i * 44, 1, { w: 380, h: 1.5, color: '#999', shadow: 0, scale: .1, fade: 1, delay: .6 + i * .08 }), T(t, 170, 505 + i * 44, 14, { font: 5, weight: 400, color: '#333', track: 0, fade: 1, delay: .65 + i * .08 })]).flat()],
+  'QR 从看房到预约': () => [BG('#f6f6f4'),
+    T('From first look', 640, 330, 52, { font: 5, weight: 300, color: '#1a1a1a', track: -.01, move: [0, 40], fade: 1 }),
+    T('to private viewing', 640, 392, 52, { font: 5, weight: 300, color: '#1a1a1a', track: -.01, move: [0, 40], fade: 1, delay: .12 }),
+    T('Book a visit and walk the row in person.', 640, 450, 14, { font: 5, weight: 400, color: '#777', track: 0, fade: 1, delay: .4 }),
+    O('bar', 640, 495, 1, { w: 150, h: 40, color: '#1a1a1a', rad: 20, shadow: 0, scale: .5, fade: 1, delay: .55 }),
+    T('Book a visit', 640, 495, 13, { font: 5, weight: 400, color: '#fff', track: 0, fade: 1, delay: .6 })],
+  'QR 图文拼贴': () => [BG('#f1f1ef'),
+    T('Inside', 1000, 110, 44, { font: 5, weight: 300, color: '#1a1a1a', track: -.01, move: [40, 0], fade: 1, delay: .5 }),
+    T('the house.', 1000, 160, 44, { font: 5, weight: 300, color: '#1a1a1a', track: -.01, move: [40, 0], fade: 1, delay: .55 }),
+    T('From street to sky.', 300, 470, 30, { font: 5, weight: 300, color: '#1a1a1a', track: 0, fade: 1, delay: .7 }),
+    ...[[300, 180, 240, 280, 0], [620, 200, 200, 260, .08], [860, 330, 220, 150, .16], [1090, 330, 220, 200, .24], [330, 575, 260, 130, .32], [640, 575, 260, 130, .4], [940, 575, 260, 130, .48]].map(([x, y, w, h, d], i) => IMG(PH(['#d8c4a8', '#c8b898', '#b8c4a8', '#d0d0c8', '#e0d4bc', '#a8b4a0', '#d8ccb8'][i], '#8a7a5a', '#2a2a22'), x, y, w, h, { clip: 'rect', shadow: 0, scale: .8, fade: 1, move: [0, 50], delay: d })),
+    T('Quiet Row', 640, 695, 80, { font: 5, weight: 200, color: '#111', track: -.03, move: [0, 80], fade: 1, delay: .8 })],
+  'QR 手机端': () => [BG('#f6f6f4'),
+    T('Quiet Row', 420, 300, 70, { font: 5, weight: 300, color: '#1a1a1a', track: -.02, move: [-80, 0], fade: 1 }),
+    T('on mobile', 420, 372, 70, { font: 5, weight: 300, color: '#1a1a1a', track: -.02, move: [-80, 0], fade: 1, delay: .1 }),
+    T('Floor plans, galleries and the viewing link in one calm column.', 420, 440, 14, { font: 5, weight: 400, color: '#777', track: 0, fade: 1, delay: .4 }),
+    ...[0, 1, 2].map((i) => [O('bar', 880 + i * 130, 380, 1, { w: 110, h: 430, color: '#1a1a1a', rad: 22, shadow: 1, move: [0, i % 2 ? 400 : -400], fade: 1, delay: .15 + i * .12 }), IMG(PH('#e0d2bc', '#8a7a5a', '#2a2a22'), 880 + i * 130, 380, 96, 410, { clip: 'rect', rad: 16, shadow: 0, move: [0, i % 2 ? 400 : -400], fade: 1, delay: .17 + i * .12 })]).flat()],
+  'QR 3D 视频墙': () => { const V = ['1249284370', '1249284371', '1249285519', '1249285521', '1249285520', '1249285348', '1249287602']; const pos = [[200, 180], [480, 180], [760, 180], [1040, 180], [200, 500], [620, 500], [1040, 500]]; return [BG('#f1f1ef'),
+    ...V.map((v, i) => VID(v, pos[i][0], pos[i][1], i < 4 ? 250 : 380, i < 4 ? 280 : 280, { clip: 'rect', scale: .85, fade: 1, move: [0, i < 4 ? -60 : 60], delay: i * .07 })),
+    T('Quiet Row', 640, 345, 90, { font: 5, weight: 200, color: '#111', track: -.03, fade: 1, delay: .6 })]; },
+  'PRODUCT DESIGNER 贴纸': () => [
+    Object.assign(O('bar', 640, 360, 1, { w: 1300, h: 760, color: '#161616', shadow: 0 }), { bg: 'd' }),
+    T('PRODUCT', 640, 130, 120, { font: 1, color: '#f4ecd8', track: .01, move: [0, -90], fade: 1 }),
+    T('DESIGNER', 640, 235, 120, { font: 1, color: '#f4ecd8', track: .01, move: [0, -60], fade: 1, delay: .08 }),
+    O('bar', 640, 500, 1, { w: 1040, h: 300, color: '#e9e4d4', rad: 150, shadow: 0, scale: .6, fade: 1, delay: .1 }),
+    O('person', 640, 470, 2.1, { color: '#1a1a1a', shadow: 0, move: [0, 140], fade: 1, delay: .25 }),
+    ...STK('DESIGN STRATEGY', 270, 440, 200, '#ff7a2f', -8, [-120, 40], .35),
+    ...STK('UX / CODE', 350, 540, 150, '#9be564', 6, [-120, -40], .42),
+    ...STK('BRANDING & IDENTITY', 1010, 450, 250, '#ffd23f', -6, [120, 40], .49),
+    ...STK('INTERACTION DESIGN', 950, 550, 230, '#ff9ecb', 4, [120, -40], .56)],
+  'FISH 字缝里的鱼': () => [
+    Object.assign(O('bar', 640, 360, 1, { w: 1300, h: 760, color: '#efefed', shadow: 0 }), { bg: 'l' }),
+    T('F', 345, 370, 340, { font: 0, color: '#111', track: 0, move: [-260, 0], fade: 1 }),
+    T('I', 535, 370, 340, { font: 0, color: '#111', track: 0, move: [-90, 0], fade: 1, delay: .05 }),
+    T('S', 720, 370, 340, { font: 0, color: '#111', track: 0, move: [90, 0], fade: 1, delay: .1 }),
+    T('H', 930, 370, 340, { font: 0, color: '#111', track: 0, move: [260, 0], fade: 1, delay: .15 }),
+    O('fish', 640, 360, 1.7, { color: '#e8e2dc', rot: -8, shadow: 1, move: [520, 80], scale: .6, fade: 1, delay: .2 }),
+    T('scroll', 640, 670, 16, { font: 0, color: '#777', weight: 400, track: .3, move: [0, 40], fade: 1, delay: .5 })],
+  'RUTH 纸雕字': () => {
+    const L = (c, x, y, d) => [T(c, x + 6, y + 8, 250, { font: 1, color: '#b9b9b7', track: 0, move: [0, -120], scale: 1.1, fade: 1, delay: d }), T(c, x, y, 250, { font: 1, color: '#f6f6f4', track: 0, shadow: 1, move: [0, -120], scale: 1.1, fade: 1, delay: d })];
+    return [Object.assign(O('bar', 640, 360, 1, { w: 1300, h: 760, color: '#c9c9c7', shadow: 0 }), { bg: 'g' }),
+      T('유대적 관점으로 본', 640, 80, 32, { font: 5, weight: 400, color: '#222', track: .02, move: [0, -40], fade: 1 }),
+      T('룻기', 1000, 90, 70, { font: 5, weight: 900, color: '#111', track: 0, move: [0, -40], fade: 1, delay: .05 }),
+      ...L('R', 535, 255, 0), ...L('U', 765, 255, .1), ...L('T', 535, 485, .2), ...L('H', 765, 485, .3),
+      T('다니엘 A. 팩날 지음', 640, 680, 18, { font: 5, weight: 400, color: '#333', track: .05, move: [0, 40], fade: 1, delay: .5 })]; },
+  'ITALY 反色大字': () => [
+    Object.assign(O('bar', 640, 360, 1, { w: 1300, h: 760, color: '#f6f6f4', shadow: 0 }), { bg: 'l' }),
+    IMG(PH('#8fd9e2', '#2b9bb0', '#0c4a5c'), 930, 360, 700, 720, { clip: 'rect', shadow: 0, move: [220, 0], fade: 1 }),
+    T('ITALY', 540, 340, 300, { font: 3, weight: 400, color: '#fff', track: .08, blend: 1, shadow: 0, move: [-160, 0], scale: 1.1, fade: 1 }),
+    T('Mediterranean Luxury', 300, 470, 28, { font: 2, weight: 400, ital: 1, color: '#222', track: 0, move: [-80, 0], fade: 1 }),
+    O('bar', 1120, 640, 1, { w: 150, h: 60, color: '#e8576a', shadow: 0, move: [0, 90], fade: 1 }),
+    T('DISCOVER', 1120, 640, 18, { font: 0, color: '#fff', weight: 400, track: .15, move: [0, 90], fade: 1 })],
+  'TAKE CONTROL 图里字': () => [
+    Object.assign(O('bar', 640, 360, 1, { w: 1300, h: 760, color: '#fafafa', shadow: 0 }), { bg: 'l' }),
+    IMG(PH('#6b7a99', '#2c3550', '#0a0d18'), 960, 360, 620, 720, { shadow: 0, move: [200, 0], fade: 1 }),
+    T('TAKE', 470, 250, 210, { font: 1, color: '#fff', track: .01, fill: PH('#f0b45a', '#7a4a2a', '#1a1210'), move: [-140, 0], fade: 1 }),
+    T('CONTROL', 560, 400, 210, { font: 1, color: '#111', track: .01, blend: 0, move: [-100, 0], fade: 1 }),
+    T('AN EXCLUSIVE COMMUNITY FOR FOREX TRADERS', 330, 520, 14, { font: 0, color: '#555', weight: 400, track: .25, move: [0, 60], fade: 1 })],
+  '时尚网页 Brown': () => [
+    Object.assign(O('bar', 640, 360, 1, { w: 1300, h: 760, color: '#dcdcda', shadow: 0 }), { bg: 'l' }),
+    O('bar', 640, 360, 1, { w: 1120, h: 600, color: '#f4f2ef', shadow: 1, scale: .92 }),
+    T('Next', 170, 240, 30, { font: 2, weight: 700, color: '#222', track: 0, move: [-40, 0], fade: 1 }),
+    IMG(PH('#e8d8c8', '#b89a82', '#4a3a30'), 170, 400, 130, 220, { shadow: 0, spin: 70, move: [-60, 0], fade: 1 }),
+    T('A Street Way To Travel Reading Less', 170, 540, 11, { font: 5, weight: 400, color: '#555', track: 0, move: [-40, 0], fade: 1 }),
+    ...[0, 1, 2, 3].map((i) => IMG(PH('#d9bda4', '#8c6a58', '#2e1f1b'), 487.5 + i * 135, 360, 133, 600, { cut: [i / 4, (i + 1) / 4], fw: 540, shadow: 0, move: [0, i % 2 ? 380 : -380], fade: 1, delay: i * .1 })),
+    T('Brown', 335, 360, 185, { font: 2, weight: 700, color: '#3a2c26', track: 0, rot: 90, shadow: 0, move: [0, -140], fade: 1 }),
+    IMG(PH('#f0e0d4', '#c4a08a', '#3a2820'), 1010, 150, 150, 110, { shadow: 0, spin: -70, move: [60, -60], scale: .6, fade: 1 }),
+    O('bar', 900, 550, 1, { w: 120, h: 150, color: '#ffffff', shadow: 1, move: [0, 160], fade: 1 }),
+    O('bar', 1035, 550, 1, { w: 120, h: 150, color: '#ffffff', shadow: 1, move: [0, 220], fade: 1 }),
+    T('$395.00', 900, 610, 14, { font: 5, weight: 700, color: '#333', track: 0, move: [0, 160], fade: 1 }),
+    T('$1,290.00', 1035, 610, 14, { font: 5, weight: 700, color: '#333', track: 0, move: [0, 220], fade: 1 })],
+  'MOOD BOARD 菱形': () => [
+    Object.assign(O('bar', 640, 360, 1, { w: 1300, h: 760, color: '#b5a48e', shadow: 0 }), { bg: 'l' }),
+    O('bar', 330, 360, 1, { w: 560, h: 560, color: '#1c1c1b', shadow: 0, move: [-80, 0], fade: 1 }),
+    T('Brand', 330, 190, 46, { font: 2, weight: 400, ital: 1, color: '#d9c8b0', track: 0, move: [-60, 0], fade: 1 }),
+    T('MOOD', 330, 280, 110, { font: 1, color: '#fff', track: .02, move: [-60, 0], fade: 1 }),
+    T('BOARD', 330, 385, 110, { font: 1, color: '#fff', track: .02, move: [-60, 0], fade: 1 }),
+    O('bar', 140, 500, 1, { w: 70, h: 70, color: '#c9733f', shadow: 0, move: [0, 80], fade: 1 }),
+    O('bar', 220, 500, 1, { w: 70, h: 70, color: '#e8c9a0', shadow: 0, move: [0, 120], fade: 1 }),
+    O('bar', 300, 500, 1, { w: 70, h: 70, color: '#7d5a3c', shadow: 0, move: [0, 160], fade: 1 }),
+    O('bar', 380, 500, 1, { w: 70, h: 70, color: '#3d4a52', shadow: 0, move: [0, 200], fade: 1 }),
+    T('COLOR PALETTE', 330, 570, 20, { font: 0, color: '#aaa', weight: 400, track: .3, move: [0, 80], fade: 1 }),
+    IMG(PH('#f4c98b', '#d9824a', '#5a2d22'), 975, 255, 200, 200, { clip: 'diamond', shadow: 0, spin: 90, move: [-60, 60], scale: .3, fade: 1 }),
+    IMG(PH('#f0d9b5', '#c99a6b', '#4a3526'), 1080, 360, 200, 200, { clip: 'diamond', shadow: 0, spin: -90, move: [-100, 0], scale: .3, fade: 1 }),
+    IMG(PH('#e9b98c', '#a8603c', '#2b1a14'), 975, 465, 200, 200, { clip: 'diamond', shadow: 0, spin: 90, move: [-60, -60], scale: .3, fade: 1 }),
+    IMG(PH('#cfe0e6', '#8fa8b3', '#2d3b44'), 870, 360, 200, 200, { clip: 'diamond', shadow: 0, spin: -90, move: [0, 0], scale: .3, fade: 1 })],
+  'HISTORY 时间线': () => [
+    Object.assign(O('bar', 640, 700, 1, { w: 1700, h: 400, color: '#e0141c', rot: -6, shadow: 0, move: [0, 300], scale: 1 }), { bg: 'l' }),
+    T('HISTORY', 640, 290, 190, { font: 1, color: '#101010', gc: 'rgba(224,20,28,.55)', track: .04, move: [0, 0], scale: 1.3, fade: 1, glow: 1, shadow: 0 }),
+    T('Timeline', 640, 520, 100, { font: 2, weight: 400, ital: 1, color: '#fff', track: 0, move: [-160, 0], scale: 1, fade: 1 }),
+    T('1920  ·  1960  ·  2000  ·  2026', 640, 640, 28, { font: 0, color: '#fff', weight: 400, track: .3, move: [0, 80], fade: 1 })],
+  'Silent Places 像素消散': () => {
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="260" viewBox="0 0 600 260"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#17606c"/><stop offset="1" stop-color="#4f9aa0"/></linearGradient></defs><rect width="600" height="260" fill="url(#g)"/><polygon points="0,170 70,110 120,135 190,95 250,150 300,170" fill="#e9eef0"/><polygon points="0,175 80,140 200,165 300,175" fill="#a8b7ba"/><rect y="170" width="600" height="90" fill="#c99a52"/><rect y="205" width="600" height="55" fill="#b98440"/><rect x="170" y="110" width="50" height="75" fill="#e9e1d1"/><rect x="215" y="60" width="52" height="60" fill="#d93a2f"/><rect x="260" y="75" width="60" height="85" fill="#c8302a"/><rect x="150" y="125" width="42" height="60" fill="#d93a2f"/><rect x="250" y="115" width="75" height="72" fill="#e9e1d1"/><rect x="222" y="95" width="10" height="14" fill="#222"/><rect x="190" y="140" width="9" height="12" fill="#222"/><rect x="280" y="130" width="14" height="20" fill="#c8302a"/><rect x="345" y="150" width="9" height="40" fill="#4a3a2a"/><ellipse cx="350" cy="130" rx="50" ry="36" fill="#47683a"/><ellipse cx="390" cy="140" rx="30" ry="22" fill="#5b7b46"/><rect x="40" y="165" width="10" height="26" fill="#4a3a2a"/><ellipse cx="45" cy="158" rx="24" ry="17" fill="#5b7b46"/><rect y="188" width="600" height="6" fill="#9c8062"/></svg>';
+    const src = 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+    return [BG('#efe8da', 'l'),
+      IMG(src, 640, 190, 900, 330, { clip: 'rect', shadow: 0, move: [0, -30], fade: 1 }),
+      IMG(src, 640, 520, 760, 330, { pix: { n: 44 }, shadow: 0, delay: .15 }),
+      T('S i l e n t     P l a c e s', 640, 686, 24, { font: 2, weight: 400, color: '#3b3a36', track: .2, fade: 1, delay: .5, shadow: 0 })];
+  },
+  'LAMAR 斜切大字': () => [BG('#5a3dc2', 'd'),
+    T('LA', 400, 150, 210, { font: 1, weight: 900, color: '#1c1458', track: -.02, rot: -7, rotY: -16, move: [-260, 0], fade: 1 }),
+    T('MAR', 760, 135, 210, { font: 1, weight: 900, color: '#ffffff', track: -.02, rot: -7, rotY: -16, move: [260, 0], fade: 1, delay: .06 }),
+    T('JACKSON', 560, 330, 160, { font: 1, weight: 900, color: '#1c1458', track: -.03, rot: -5, rotY: -10, move: [0, 160], fade: 1, delay: .14 }),
+    T('N', 1010, 330, 190, { font: 1, weight: 900, color: '#ffffff', track: 0, rot: -5, rotY: -10, move: [200, 100], fade: 1, delay: .2 }),
+    O('person', 700, 430, 3.2, { color: '#2e2468', shadow: 1, move: [0, 160], fade: 1, delay: .3 }),
+    O('bar', 230, 585, 1, { w: 270, h: 40, color: '#141414', rad: 4, shadow: 0, move: [-200, 0], fade: 1, delay: .45 }),
+    T('1813  passing yards', 230, 585, 22, { font: 5, weight: 800, color: '#fff', track: 0, move: [-200, 0], fade: 1, delay: .45 }),
+    O('bar', 1030, 620, 1, { w: 290, h: 40, color: '#141414', rad: 4, shadow: 0, move: [200, 0], fade: 1, delay: .5 }),
+    T('637  rushing yards', 1030, 620, 22, { font: 5, weight: 800, color: '#fff', track: 0, move: [200, 0], fade: 1, delay: .5 }),
+    O('bar', 190, 650, 1, { w: 190, h: 40, color: '#141414', rad: 4, shadow: 0, move: [-200, 0], fade: 1, delay: .55 }),
+    T('17  total TDs', 190, 650, 22, { font: 5, weight: 800, color: '#fff', track: 0, move: [-200, 0], fade: 1, delay: .55 })],
+  'STUDY IN UK 飞机海报': () => [BG('#e9e5df', 'l'),
+    IMG(PH('#f39a3d', '#7a3f86', '#16163a'), 330, 420, 560, 560, { clip: 'rect', rad: 18, shadow: 1, move: [0, 80], fade: 1 }),
+    O('ball', 120, 95, 1.3, { color: '#ffffff', shadow: 1, move: [-80, 0], fade: 1, delay: .1 }),
+    O('ball', 560, 70, 1.1, { color: '#ffffff', shadow: 1, move: [80, 0], fade: 1, delay: .15 }),
+    O('ball', 1180, 120, 1.1, { color: '#ffffff', shadow: 1, move: [80, 0], fade: 1, delay: .2 }),
+    O('plane', 480, 190, 2.8, { color: '#2a4f9c', rot: -14, shadow: 1, move: [-620, 190], fade: 1, delay: .05 }),
+    O('ball', 960, 150, .9, { color: '#274a9a', shadow: 1, scale: .3, fade: 1, delay: .3 }),
+    T('STUDY IN UK', 960, 290, 40, { font: 5, weight: 800, color: '#2b2b2b', track: .02, move: [0, 40], fade: 1, delay: .35 }),
+    O('bar', 960, 370, 1, { w: 320, h: 46, color: '#f2b61e', rad: 8, shadow: 1, scale: .5, fade: 1, delay: .45 }),
+    T('Scholarship*', 960, 370, 24, { font: 5, weight: 800, color: '#222', track: 0, fade: 1, delay: .5 }),
+    T('Without IELTS · Fee After Visa', 960, 430, 18, { font: 5, weight: 600, color: '#444', track: 0, fade: 1, delay: .55 }),
+    T('5 Year Gap Acceptable', 960, 470, 16, { font: 5, weight: 400, color: '#555', track: 0, fade: 1, delay: .6 }),
+    T('Spouse can go along', 960, 520, 20, { font: 5, weight: 700, color: '#222', track: 0, fade: 1, delay: .65 }),
+    O('bar', 960, 610, 1, { w: 280, h: 44, color: '#111', rad: 8, shadow: 0, fade: 1, delay: .7 }),
+    T('73079 04905', 960, 610, 22, { font: 5, weight: 800, color: '#fff', track: .04, fade: 1, delay: .72 })],
+  '玻璃竖片 海上日落': () => {
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="520" height="640" viewBox="0 0 520 640"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9aa9b4"/><stop offset=".45" stop-color="#e9a86a"/><stop offset=".62" stop-color="#f0c796"/><stop offset=".63" stop-color="#d9894f"/><stop offset="1" stop-color="#3d4a5c"/></linearGradient></defs><rect width="520" height="640" fill="url(#s)"/><circle cx="330" cy="300" r="26" fill="#fff0cf"/><ellipse cx="400" cy="250" rx="90" ry="14" fill="#6c6d74"/><ellipse cx="120" cy="330" rx="110" ry="130" fill="#ece3d8"/><ellipse cx="70" cy="300" rx="70" ry="90" fill="#cdb7a6"/><ellipse cx="170" cy="260" rx="60" ry="70" fill="#f6efe6"/><rect y="400" width="520" height="240" fill="#587086" opacity=".55"/></svg>';
+    const src = 'data:image/svg+xml;utf8,' + encodeURIComponent(svg), n = 4, w = 120, gap = 26, X0 = 640 - (n * w + (n - 1) * gap) / 2;
+    const L = [BG('#34596f', 'd'), O('bar', 640, 650, 1, { w: 1300, h: 150, color: '#7f98a8', shadow: 0, fade: 1 })];
+    for (let i = 0; i < n; i++) L.push(IMG(src, X0 + w / 2 + i * (w + gap), 330 + i * 12, w, 560 - i * 40, { cut: [i / n, (i + 1) / n], fw: n * w, shadow: 1, rotY: -14, move: [0, i % 2 ? 260 : -260], fade: 1, delay: i * .1 }));
+    return L.concat([O('bar', 640, 668, 1, { w: 760, h: 8, color: '#c6d3dc', rad: 4, shadow: 0, fade: 1, delay: .5 })]);
+  },
+  'INTO THE WILD 折叠带': () => {
+    const P = [[40, 630], [880, 410], [1130, 190], [420, 120], [150, 290]], TX = ['INTO THE WILD', 'OF FAITH', 'Safety     About us', 'Info'], SZ = [64, 38, 22, 20], TH = [128, 104, 92, 84];
+    const L = [IMG(PH('#b7c43c', '#76862a', '#1d2a10'), 640, 360, 1300, 740, { clip: 'rect', shadow: 0 })];
+    for (let i = 0; i < P.length - 1; i++) {
+      const [x1, y1] = P[i], [x2, y2] = P[i + 1], len = Math.hypot(x2 - x1, y2 - y1), ang = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI, cx = (x1 + x2) / 2, cy = (y1 + y2) / 2, from = i % 2 ? 1 : -1;
+      L.push(O('bar', cx, cy, 1, { w: len + TH[i] * .7, h: TH[i], color: i % 2 ? '#cfcfcd' : '#ececea', shadow: 1, rot: ang, move: [from * 260, (i % 2 ? -1 : 1) * 120], fade: 1, delay: i * .14 }));
+      L.push(T(TX[i], cx, cy, SZ[i], { font: 5, weight: i ? 800 : 900, color: '#141414', track: .01, rot: Math.abs(ang) > 90 ? ang + 180 : ang, move: [from * 260, (i % 2 ? -1 : 1) * 120], fade: 1, delay: i * .14 + .05 }));
+    }
+    return L;
+  },
+  'METEK 等距折叠屏': () => {
+    // isometric: faces share one projection. top face = rotate(-30) skewX(30)-ish; side faces skewY(+/-30)
+    const cols = [['#f4b73a', '#3a7a8a', '#1b2a5a'], ['#2a2f78', '#5a6ab0', '#10143a'], ['#8bb7a0', '#4a8a6a', '#2a4a3a'], ['#e8c9a6', '#c8663a', '#3a2a24'], ['#7ec6d6', '#d8a060', '#2a4a5a'], ['#f2b04a', '#e8d09a', '#5a3a1a'], ['#9ec3d9', '#e89a6a', '#2a3a5a']];
+    const L = [BG('#f6f1e2', 'l'), O('bar', 640, 690, 1, { w: 1300, h: 6, color: '#222', shadow: 0, fade: 1, delay: .6 })];
+    cols.forEach((c, i) => { const up = i % 2 === 0; L.push(IMG(PH(c[0], c[1], c[2]), 150 + i * 163, 430 + (up ? 0 : 56), 150, 330, { clip: 'rect', sk: [0, up ? 30 : -30], shadow: 1, move: [0, 340], fade: 1, delay: i * .08 })); });
+    L.push(O('bar', 560, 175, 1, { w: 400, h: 190, color: '#faf7ee', shadow: 0, rot: -30, sk: [30, 0], move: [0, -120], fade: 1, delay: .5 }));
+    L.push(T('METEK', 440, 140, 92, { font: 5, weight: 900, color: '#141414', track: .06, rot: -30, sk: [30, 0], move: [0, -120], fade: 1, delay: .55 }));
+    L.push(T('2026', 640, 205, 120, { font: 5, weight: 900, color: '#141414', track: .04, rot: -30, sk: [30, 0], move: [0, -120], fade: 1, delay: .6 }));
+    L.push(T('WELCOME TO VISIT', 660, 285, 20, { font: 5, weight: 700, color: '#141414', track: .1, rot: -30, sk: [30, 0], fade: 1, delay: .7 }));
+    ['IBS/KBIS  Orlando', 'BATIMAT  Paris', 'CANTON FAIR  Canton', 'BDEXPO  Dubai'].forEach((t, i) => L.push(T(t, 190 + i * 300, i % 2 ? 712 : 672, 13, { font: 5, weight: 600, color: '#444', track: 0, fade: 1, delay: .8 + i * .05 })));
+    return L;
+  },
+  'ABSTRACTUS 等距图卡': () => {
+    const L = [BG('#e4e4e2', 'l')], items = [['#f08ac0', '#ffffff', '#f0f0f0'], ['#d8a85a', '#8a6a4a', '#2a1a10'], ['#2a3a8a', '#c8302a', '#f2d24a'], ['#bdbdb5', '#6a6a66', '#1a1a1a'], ['#e9d6b8', '#9a7a5a', '#3a2a1a']];
+    const pos = [[790, 150, 280, 200], [900, 330, 300, 210], [440, 360, 310, 220], [820, 560, 330, 230], [260, 170, 210, 170]];
+    items.forEach((c, i) => L.push(IMG(PH(c[0], c[1], c[2]), pos[i][0], pos[i][1], pos[i][2], pos[i][3], { clip: 'rect', rot: -30, sk: [30, 0], shadow: 1, move: [160, -160], fade: 1, delay: i * .1 })));
+    L.push(T('АБСТРАКЦИОНИЗМ', 600, 420, 78, { font: 5, weight: 900, color: '#111', track: .02, rot: -30, sk: [30, 0], move: [-120, 120], fade: 1, delay: .5 }));
+    L.push(T('abstractus', 330, 640, 40, { font: 5, weight: 900, color: '#111', track: 0, rot: -30, sk: [30, 0], fade: 1, delay: .7 }));
+    return L;
+  },
+  '翻角海报 NEW YORK': () => [BG('#d9dadd', 'l'),
+    IMG(PH('#6b7a99', '#2c3550', '#11141f'), 640, 360, 1280, 720, { clip: 'rect', shadow: 0 }),
+    O('peel', 640, 360, 1, { w: 1280, h: 720, color: '#e4e5e8', shadow: 0, move: [-60, -40], fade: 1 }),
+    T('NEW YORK', 480, 130, 120, { font: 4, weight: 900, color: '#16181d', move: [0, -40], fade: 1, delay: .1 }),
+    T('Enjoy fast-paced city life', 480, 230, 34, { font: 2, color: '#e8eaee', fill: '#2a2d35', rad: 30, move: [0, 30], fade: 1, delay: .2 }),
+    O('car', 200, 330, 1.2, { color: '#f2b705', rot: 40, move: [420, 300], fade: 1, delay: .15 })],
+  '房产三联 翻角': () => [BG('#d4d9de', 'l'),
+    ...[0, 1, 2].flatMap((i) => [
+      IMG(PH(['#c9a56a', '#7ba7d8', '#3a4a66'][i], ['#4b6b3a', '#2f6b4a', '#1f2a40'][i], '#14202a'), 640, 125 + i * 235, 1000, 215, { clip: 'rect', shadow: 1, move: [0, 40], fade: 1, delay: i * .12 }),
+      O('curlTR', 1040, 125 + i * 235 - 54, 1, { w: 200, h: 108, color: '#d4d9de', shadow: 0, fade: 1, delay: i * .12 + .2 }),
+      T(['门藏一品', '珍品长春府', '名品长春府'][i], 250, 110 + i * 235, 40, { font: 7, color: '#ffffff', move: [-40, 0], fade: 1, delay: i * .12 + .1 })])],
+  '滚动掀角 海报': () => [BG('#d9dadd', 'l'),
+    IMG(PH('#6b8fb8', '#2c3f66', '#10172a'), 640, 360, 1280, 720, { clip: 'rect', shadow: 0 }),
+    T('NEW YORK', 400, 560, 120, { font: 4, weight: 900, color: '#ffffff', shadow: 0 }),
+    T('Enjoy fast-paced city life', 400, 640, 34, { font: 2, color: '#e8eaee', fill: '#2a2d35', rad: 30 }),
+    O('curlD', 700, 450, 1, { w: 900, h: 900, color: '#d9dadd', shadow: 0 })],
+  '撕纸边缘 Vietnam': () => [BG('#e9e6df', 'l'),
+    IMG(PH('#b8c9a0', '#4f7a3c', '#1d3320'), 330, 360, 700, 720, { clip: 'rect', shadow: 0, move: [-60, 0], fade: 1 }),
+    O('tornL', 640, 360, 1, { w: 640, h: 720, color: '#f7f5ef', shadow: 0, move: [300, 0], fade: 1, delay: .1 }),
+    T('Vietnam', 700, 150, 76, { font: 3, color: '#2a2a2a', move: [0, 30], fade: 1, delay: .25 }),
+    T('A STORY FOR THE HEART', 700, 215, 20, { font: 2, color: '#d9833a', track: .08, move: [0, 20], fade: 1, delay: .3 }),
+    O('bar', 700, 290, 1, { w: 360, h: 3, color: '#d9833a', shadow: 0, move: [-120, 0], fade: 1, delay: .35 }),
+    T('DATE  4th Oct 2027', 700, 340, 20, { font: 2, color: '#444', move: [0, 20], fade: 1, delay: .4 }),
+    O('bar', 700, 560, 1, { w: 160, h: 46, color: '#2a2a2a', rad: 6, shadow: 0, move: [0, 30], fade: 1, delay: .5 })],
+  '撕开揭示 竖幅': () => [BG('#161616', 'd'),
+    IMG(PH('#f6b26b', '#3b6aa0', '#0e1a2e'), 640, 360, 1280, 720, { clip: 'rect', shadow: 0 }),
+    O('tornL', 640, -400, 1, { w: 720, h: 1280, color: '#efece6', rot: -90, shadow: 0, move: [0, 760], delay: 0 }),
+    T('LOOK UP', 640, 620, 110, { font: 4, weight: 900, color: '#ffffff', move: [0, 40], fade: 1, delay: .5 })],
+  'LOOK UP 扇形图条': () => {
+    const ox = 470, oy = 560, cols = [['#7fb1d8', '#3a6a96', '#1b2f4a'], ['#d9895a', '#8a4a6a', '#2a1f3a'], ['#bcd4ea', '#4a7aa0', '#26405a'], ['#3b6a58', '#1d3a3a', '#0b1a24'], ['#cfe4cf', '#4f8a6a', '#1b3a30'], ['#e8a24a', '#c9684a', '#4a2a3a']];
+    const angs = [-46, -27, -9, 9, 27, 46];
+    return [BG('#e6e6e6', 'l'),
+      ...angs.map((a, i) => { const r = a * Math.PI / 180, L = 330; return IMG(PH(...cols[i]), ox + Math.sin(r) * (L / 2 + 70), oy - Math.cos(r) * (L / 2 + 70), 120, L + 220, { clip: 'rect', rot: a, shadow: 1, move: [-Math.sin(r) * 200, Math.cos(r) * 200], scale: .4, fade: 1, delay: i * .08 }); }),
+      O('person', ox, 600, 1.9, { color: '#8a5a3a', shadow: 1, move: [0, 80], fade: 1, delay: .5 }),
+      T('LOOK UP,', 900, 520, 78, { font: 4, color: '#e9873a', track: .08, move: [60, 0], fade: 1, delay: .6 }),
+      T('KID', 800, 600, 78, { font: 4, color: '#e9873a', track: .08, move: [60, 0], fade: 1, delay: .65 }),
+      T('The world is wider than they told you', 920, 665, 22, { font: 2, color: '#222', move: [0, 20], fade: 1, delay: .75 })];
+  },
+  'Country Train 日本铁道': () => [BG('#efece4', 'l'),
+    IMG(PH('#b7d0a0', '#4f8a4a', '#24402a'), 640, 190, 1280, 380, { clip: 'rect', shadow: 0, move: [0, -60], scale: 1.08, fade: 1 }),
+    T('JAPAN RAIL JOURNEY', 210, 430, 18, { font: 2, color: '#555', track: .18, move: [0, 20], fade: 1, delay: .3 }),
+    T('Country', 290, 505, 96, { font: 3, color: '#222', move: [-40, 0], fade: 1, delay: .35 }),
+    T('Train', 250, 595, 96, { font: 3, color: '#222', move: [-40, 0], fade: 1, delay: .42 }),
+    T('A Quiet Ride Through Rural Japan', 300, 665, 24, { font: 3, ital: 1, color: '#444', move: [0, 20], fade: 1, delay: .5 }),
+    IMG(PH('#cfe0d0', '#5a8a6a', '#1f3a2c'), 850, 540, 300, 360, { clip: 'rect', rad: 14, shadow: 1, spin: 70, move: [0, 60], fade: 1, delay: .45 }),
+    O('car', 850, 540, .8, { color: '#e8c36a', shadow: 1, move: [60, 0], fade: 1, delay: .6 }),
+    T('RURAL LINE · NATURE · SLOW TRAVEL', 1100, 540, 16, { font: 2, color: '#666', track: .1, rot: -90, move: [0, 30], fade: 1, delay: .6 })],
+  'EXPLORE THE WORLD 图字': () => [BG('#0e8f94', 'l'),
+    IMG(PH('#7fe0d8', '#0e8f94', '#064a5a'), 640, 360, 1280, 720, { clip: 'rect', shadow: 0 }),
+    T('WORLD', 640, 370, 220, { font: 4, weight: 900, color: '#0a3a4a', rot: -62, fill: PH('#0a3a4a', '#0d5a66', '#06222e'), shadow: 0, move: [0, 120], scale: .7, fade: 1 }),
+    T('EXPLORE THE', 250, 360, 70, { font: 4, weight: 900, color: '#0a3a4a', rot: -90, move: [-60, 0], fade: 1, delay: .2 }),
+    T('WITH US', 1040, 360, 70, { font: 4, weight: 900, color: '#0a3a4a', rot: -90, move: [60, 0], fade: 1, delay: .25 }),
+    O('plane', 640, 330, 1.6, { color: '#f4f6f8', rot: 28, shadow: 1, move: [-420, 220], fade: 1, delay: .3 })],
+  '弧形分割 SYDNEY': () => [BG('#eef0f3', 'l'),
+    IMG(PH('#f6c15a', '#e9873a', '#3a4a6a'), 640, 360, 1280, 720, { clip: 'rect', shadow: 0, move: [60, 0], fade: 1 }),
+    O('bar', 640, 360, 1, { w: 1280, h: 720, color: '#ffffff', clip: 'arcW', shadow: 1, move: [-420, 0], delay: .05 }),
+    IMG(PH('#cfe0ee', '#7fa6c8', '#2f4a6a'), 640, 360, 1280, 720, { clip: 'arc', shadow: 0, move: [-420, 0], delay: .05 }),
+    O('plane', 740, 330, 1.2, { color: '#f4f6f8', rot: -12, shadow: 1, move: [-260, 60], fade: 1, delay: .3 }),
+    T('ESTAMOS UNIDOS', 230, 640, 34, { font: 2, color: '#ffffff', track: .06, move: [0, 30], fade: 1, delay: .5 }),
+    T('SYDNEY', 1010, 150, 90, { font: 4, weight: 900, color: '#ffffff', move: [40, 0], fade: 1, delay: .55 })],
+  '弧形分割 左右互换': () => [BG('#1b1d22', 'd'),
+    IMG(PH('#8fd0c8', '#2a7a8a', '#0e2a3a'), 640, 360, 1280, 720, { clip: 'rect', shadow: 0, move: [-60, 0], fade: 1 }),
+    O('bar', 640, 360, 1, { w: 1280, h: 720, color: '#ffffff', clip: 'arcRW', shadow: 1, move: [420, 0], delay: .05 }),
+    IMG(PH('#f2a65a', '#b84a4a', '#2a1a3a'), 640, 360, 1280, 720, { clip: 'arcR', shadow: 0, move: [420, 0], delay: .05 }),
+    T('TWO WORLDS', 640, 620, 80, { font: 4, weight: 900, color: '#ffffff', move: [0, 40], fade: 1, delay: .5 })],
+  '幕布掀开 火车': () => {
+    const N = 14, W = 1280 / N;
+    return [BG('#d8d6d1', 'l'),
+      IMG(PH('#9ec8f0', '#4f8a4a', '#1f3a22'), 640, 360, 1280, 720, { clip: 'rect', shadow: 0, scale: 1.12 }),
+      O('car', 760, 520, 1.5, { color: '#7a2f20', shadow: 1, move: [-260, 0], fade: 1, delay: .35 }),
+      ...Array.from({ length: N }, (_, i) => O('bar', 40 + i * 12, 360, 1, { w: W + 40, h: 780, color: i % 2 ? '#bdbbb5' : '#d6d4cf', sk: [0, i % 2 ? 5 : -5], shadow: 1, move: [(W * i + W / 2) - 40 - i * 12, 0], scale: 1, delay: (N - i) * .018 })),
+      T('ALL ABOARD', 900, 140, 90, { font: 4, weight: 900, color: '#ffffff', move: [0, -30], fade: 1, delay: .6 })];
+  },
+  '扇形相机 roaeo': () => {
+    const ox = 640, oy = 600, cols = [['#7fe0d8', '#1f9aa0', '#0a4a52'], ['#cfe4cf', '#4f8a4a', '#1b3a22'], ['#8fd8e8', '#1f8ab0', '#0a3a5a'], ['#bfeaf2', '#3fb0c8', '#0f5a78']];
+    const angs = [-33, -11, 11, 33];
+    return [BG('#f4ecdd', 'l'),
+      ...angs.map((a, i) => { const r = a * Math.PI / 180, Ln = 420; return IMG(PH(...cols[i]), ox + Math.sin(r) * (Ln / 2 + 90), oy - Math.cos(r) * (Ln / 2 + 90), 190, Ln + 260, { clip: 'rect', rot: a, shadow: 1, move: [-Math.sin(r) * 240, Math.cos(r) * 240], scale: .4, fade: 1, delay: i * .1 }); }),
+      O('plane', 330, 330, .7, { color: '#f2c230', rot: 30, shadow: 1, move: [-120, 60], fade: 1, delay: .6 }),
+      O('person', 560, 270, .5, { color: '#7a4a2a', shadow: 1, move: [0, 30], fade: 1, delay: .65 }),
+      O('ship', 740, 370, .55, { color: '#f4f4f4', rot: 80, shadow: 1, move: [0, 60], fade: 1, delay: .7 }),
+      O('plane', 1010, 360, .5, { color: '#ec7a2a', rot: -40, shadow: 1, move: [60, 40], fade: 1, delay: .75 }),
+      O('box', 640, 665, 1.5, { color: '#3a3a3a', shadow: 1, move: [0, 80], fade: 1, delay: .5 }),
+      T('roaeo', 640, 60, 64, { font: 4, weight: 900, color: '#2c4a2a', track: -.02, move: [0, -30], fade: 1, delay: .55 }),
+      T('some landscapes are walked.', 230, 520, 26, { font: 2, color: '#222', rot: 52, move: [-40, 0], fade: 1, delay: .8 }),
+      T('some are curated.', 1060, 520, 26, { font: 2, color: '#222', rot: -52, move: [40, 0], fade: 1, delay: .85 })];
+  },
+  '潜水镜 TURTLE': () => [BG('#10284a', 'd'),
+    IMG(PH('#7fe0e8', '#1f7aa0', '#08243f'), 640, 330, 860, 330, { clip: 'rect', rad: 160, shadow: 1, spin: -80, scale: .55, fade: 1, delay: .1 }),
+    O('fish', 560, 330, 1, { color: '#e8a24a', shadow: 0, move: [-200, 30], fade: 1, delay: .5 }),
+    O('ball', 760, 350, .7, { color: '#4fa87a', shadow: 1, move: [120, 40], fade: 1, delay: .6 }),
+    T('TURTLE', 640, 100, 40, { font: 3, weight: 400, color: '#e8eef8', track: .3, move: [0, -30], fade: 1, delay: .3 }),
+    T('& YOUR REEF', 640, 140, 18, { font: 2, color: '#9fb4d0', track: .3, move: [0, -20], fade: 1, delay: .35 }),
+    T('TAUCHEN · ENTDECKEN · GENIESSEN', 640, 560, 26, { font: 2, color: '#e8eef8', track: .2, move: [0, 40], fade: 1, delay: .7 }),
+    T('VOL. 01 — 2026', 640, 640, 14, { font: 2, color: '#9fb4d0', track: .3, move: [0, 30], fade: 1, delay: .8 })],
+  '聚光灯 LOVE': () => [BG('#6a181e', 'd'),
+    T('LOVE', 640, 170, 300, { font: 4, weight: 900, color: '#0d0d0d', track: -.02, move: [0, -60], fade: 1 }),
+    IMG('data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 600"><defs><linearGradient id="c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6d8"/><stop offset="1" stop-color="#e8d49a" stop-opacity=".55"/></linearGradient></defs><path d="M170 0 L230 0 L400 600 L0 600Z" fill="url(#c)"/></svg>'), 560, 450, 460, 640, { rot: 14, shadow: 0, scale: .5, fade: 1, move: [-120, -140], delay: .2 }),
+    O('person', 700, 620, 1.1, { color: '#0d0d0d', shadow: 0, move: [-60, 40], fade: 1, delay: .6 }),
+    T('KNUT HAMSUN', 1050, 300, 26, { font: 4, weight: 900, color: '#f4efe0', move: [40, 0], fade: 1, delay: .7 }),
+    T('"VICTORIA"', 1040, 340, 26, { font: 4, weight: 900, color: '#f4efe0', move: [40, 0], fade: 1, delay: .75 }),
+    T('SO WHAT IS THIS LOVE?', 250, 330, 24, { font: 4, weight: 900, color: '#d9747a', move: [-40, 0], fade: 1, delay: .6 })],
+  'LOOKBACK 引导线': () => [BG('#f4f0e4', 'l'),
+    T('ONCE', 300, 80, 82, { font: 4, weight: 900, color: '#111', track: .02, move: [-60, 0], fade: 1 }),
+    T('IN A WHILE', 330, 160, 82, { font: 4, weight: 900, color: '#111', track: .02, move: [-60, 0], fade: 1, delay: .08 }),
+    O('ball', 700, 330, 1.1, { color: '#f08a1a', shadow: 0, scale: .3, fade: 1, delay: .3 }),
+    O('person', 700, 400, 1.7, { color: '#3a3a3a', shadow: 1, move: [0, 40], fade: 1, delay: .35 }),
+    O('bar', 840, 430, 1, { w: 14, h: 520, color: '#ee4a1a', shadow: 0, move: [0, -300], scale: 1, delay: .1 }),
+    T('LOOK', 840, 470, 140, { font: 4, weight: 900, color: '#ee4a1a', rot: 90, move: [0, -200], fade: 1, delay: .45 }),
+    T('BACK', 600, 625, 140, { font: 4, weight: 900, color: '#ee4a1a', move: [-200, 0], fade: 1, delay: .6 }),
+    T('TAKE A LOOK BACK.', 1100, 230, 18, { font: 2, color: '#222', move: [30, 0], fade: 1, delay: .7 })],
+  'Smart 网格轮播': () => {
+    const red = '#c8281e', cx = [426, 853], cy = [240, 480];
+    return [BG('#d9d9d9', 'l'),
+      LN([[426,0],[426,240],[426,480],[426,720]], 2, '#c8281e', 0), LN([[853,0],[853,240],[853,480],[853,720]], 2, '#c8281e', 0.05), LN([[0,240],[426.6666666666667,240],[853.3333333333334,240],[1280,240]], 2, '#c8281e', 0.1), LN([[0,480],[426.6666666666667,480],[853.3333333333334,480],[1280,480]], 2, '#c8281e', 0.15),
+      IMG(PH('#f2e6d0', '#b08a5a', '#4a3a2a'), 213, 120, 426, 240, { clip: 'rect', shadow: 0, spin: 90, move: [-80, 0], fade: 1, delay: .3 }),
+      IMG(PH('#d8c0a8', '#8a4a3a', '#3a1a1a'), 1066, 600, 426, 240, { clip: 'rect', shadow: 0, spin: -90, move: [80, 0], fade: 1, delay: .4 }),
+      IMG(PH('#e8e0d0', '#7a6a5a', '#2a2a2a'), 213, 600, 426, 240, { clip: 'rect', shadow: 0, spin: 90, move: [0, 80], fade: 1, delay: .5 }),
+      O('bar', 640, 360, 1, { w: 427, h: 240, color: red, shadow: 0, scale: .2, fade: 1, delay: .6 }),
+      O('box', 640, 360, 1.2, { color: '#e2b98a', shadow: 1, rot: -12, spin: 360, scale: .4, fade: 1, delay: .6 }),
+      IMG(PH('#e9d4c0', '#9a6a4a', '#3a2a1e'), 1066, 120, 426, 240, { clip: 'rect', shadow: 0, spin: -90, move: [80, 0], fade: 1, delay: .7 }),
+      IMG(PH('#cfd8e0', '#6a7a8a', '#242c36'), 640, 600, 426, 240, { clip: 'rect', shadow: 0, spin: 90, move: [0, 80], fade: 1, delay: .8 }),
+      T('THE', 640, 90, 36, { font: 4, weight: 900, color: red, move: [0, -30], fade: 1, delay: .2 }),
+      T('SMART STUDIOS', 640, 140, 54, { font: 4, weight: 900, color: red, move: [0, -30], fade: 1, delay: .25 }),
+      T('BUILT TO ORDER · FORM / FUNCTION · FRAME 02', 1066, 300, 13, { font: 2, color: '#555', track: .1, move: [0, 20], fade: 1, delay: .9 }),
+      T('SHOT ON 3D', 1066, 390, 13, { font: 2, color: '#555', track: .1, move: [0, 20], fade: 1, delay: .95 }),
+      T('SEP 01 2026', 213, 360, 13, { font: 2, color: '#555', track: .1, move: [0, 20], fade: 1, delay: 1 })];
+  },
+  'Smart 网格动画 BLOOM': () => {
+    const red = '#c8281e';
+    return [BG('#ededed', 'l'),
+      LN([[430,0],[430,240],[430,480],[430,720]], 2, '#c8281e', 0), LN([[850,0],[850,240],[850,480],[850,720]], 2, '#c8281e', 0.05), LN([[0,220],[426.6666666666667,220],[853.3333333333334,220],[1280,220]], 2, '#c8281e', 0.1), LN([[0,500],[426.6666666666667,500],[853.3333333333334,500],[1280,500]], 2, '#c8281e', 0.15),
+      T('BLOOM', 1050, 90, 120, { font: 4, weight: 900, color: red, track: -.03, move: [120, 0], fade: 1, delay: .3 }),
+      IMG(PH('#f4d0dc', '#c07a8a', '#4a2a3a'), 640, 360, 420, 280, { clip: 'rect', shadow: 1, spin: 120, scale: .2, fade: 1, delay: .45 }),
+      T('CREATE.', 250, 190, 32, { font: 4, weight: 900, color: red, move: [-40, 0], fade: 1, delay: .6 }),
+      T('INSPIRE.', 1050, 190, 32, { font: 4, weight: 900, color: red, move: [40, 0], fade: 1, delay: .65 }),
+      T('SMART', 640, 360, 120, { font: 4, weight: 900, color: red, move: [0, 0], fade: 1, delay: .0 }),
+      T('THIS IS WHERE IT BEGINS', 250, 540, 13, { font: 2, color: '#555', track: .1, move: [0, 20], fade: 1, delay: .8 }),
+      T('A STORY IN MOTION', 1050, 540, 13, { font: 2, color: '#555', track: .1, move: [0, 20], fade: 1, delay: .85 })];
+  },
+  '透视画廊': () => [
+    IMG(PH('#f2b36b', '#c9553d', '#3b1d2a'), 330, 360, 250, 330, { bg: 'd', rotY: 38, move: [-260, 0], scale: .8, fade: 1 }),
+    IMG(PH('#7fc4d8', '#3d7fa8', '#14304a'), 950, 360, 250, 330, { rotY: -38, move: [260, 0], scale: .8, fade: 1 }),
+    IMG(PH('#e9c6d8', '#b0577f', '#2c1630'), 640, 360, 290, 380, { scale: .86 }),
+    T('KATHAK DANCE', 640, 360, 74, { font: 0, color: '#fff', track: .12, rot: -90, shadow: 1, move: [0, 0], scale: 1.2, fade: 1 }),
+    T('PHOTO GALLERY · 2026', 640, 668, 22, { font: 0, color: '#aaa', weight: 400, track: .25, fade: 1 })],
+
+  '路面字': () => [
+    T('2027', 640, 470, 200, { font: 0, color: '#8d8d88', persp: 62, shadow: 1, move: [0, -240], scale: .5 }),
+    T('2026', 640, 610, 260, { font: 0, color: '#555552', persp: 62, shadow: 1, move: [0, -320], scale: .5 }),
+    O('person', 640, 290, 1, { color: '#6f6f6a', scale: 1 })],
+  '沿路走的字': () => [
+    P('SLOW DOWN ◆ ', [[760, -40], [760, 330], [260, 300], [500, 780]]),
+    O('car', 560, 560, 1, { color: '#c0392b', followIdx: 0, t0: .12, t1: .92, orient: 1 })],
+  '标题压在物体后': () => [
+    T('HEADLINE', 400, 250, 190, { font: 0, color: '#b8b8b3', track: -.04 }),
+    O('ship', 760, 470, 1.9, { color: '#8d8d88', move: [-60, -30], scale: .8 })],
+  '发光数字': () => [
+    T("86'", 300, 220, 200, { font: 0, color: '#fff', glow: 1, rot: -8, move: [0, 80], fade: 1 }),
+    T("90'+2'", 900, 460, 200, { font: 0, color: '#fff', glow: 1, rot: -8, move: [0, 80], fade: 1 }),
+    O('person', 560, 270, .8, { color: '#888', move: [0, 60], fade: 1 })].map((l, i) => { l.bg = 'g'; return l; }),
+  '大字围住物体': () => [
+    T('WAL', 190, 340, 220, { font: 0, color: '#1b1b1b', rot: -6, move: [-120, 0], scale: .8 }),
+    T('KING', 1090, 340, 220, { font: 0, color: '#1b1b1b', rot: 6, move: [120, 0], scale: .8 }),
+    T('BET WEEN', 640, 640, 150, { font: 0, color: '#1b1b1b', persp: 40, move: [0, 80], scale: .8 }),
+    O('ball', 640, 330, 1.3, { color: '#6f6f6a', move: [0, -40], scale: .7 })]
+};
+function T(text, x, y, size, o = {}) { return Object.assign({ id: 0, type: 'text', text, x, y, size, font: 0, color: '#222', weight: 900, track: -.03, rot: 0, persp: 0, shadow: 0, glow: 0, move: [0, 0], scale: 1, fade: 0 }, o); }
+function O(shape, x, y, k, o = {}) { const s = OSIZE[shape]; return Object.assign({ id: 0, type: 'obj', shape, x, y, w: s[0] * k, h: s[1] * k, color: '#777', rot: 0, persp: 0, shadow: 1, glow: 0, move: [0, 0], scale: 1, fade: 0 }, o); }
+
+function bzPoint(pts, t) {
+  const f = (u) => { const a = 1 - u, b = (k) => a * a * a * pts[0][k] + 3 * a * a * u * pts[1][k] + 3 * a * u * u * pts[2][k] + u * u * u * pts[3][k]; return [b(0), b(1)]; };
+  const N = 80, tab = [0]; let prev = f(0); for (let i = 1; i <= N; i++) { const c = f(i / N); tab.push(tab[i - 1] + Math.hypot(c[0] - prev[0], c[1] - prev[1])); prev = c; }
+  const want = Math.max(0, Math.min(1, t)) * tab[N]; let i = 1; while (i < N && tab[i] < want) i++;
+  const u = (i - 1 + (want - tab[i - 1]) / ((tab[i] - tab[i - 1]) || 1)) / N, p = f(u), q = f(Math.min(1, u + .004)), o = f(Math.max(0, u - .004));
+  return { x: p[0], y: p[1], a: Math.atan2(q[1] - o[1], q[0] - o[0]) * 180 / Math.PI };
+}
+function P(text, pts, o = {}) { return Object.assign({ id: 0, type: 'ptext', text, pts, size: 110, font: 0, weight: 900, track: -.01, color: '#f4f4f2', road: 1, roadW: 230, roadColor: '#3b3b39', speed: 1, persp: 0, shadow: 0, glow: 0, fade: 0 }, o); }
+const pathSvg = (l) => '<svg viewBox="0 0 1280 720" width="1280" height="720" style="overflow:visible"><path class="road" fill="none"/><path class="cur" id="cp' + l.id + '" fill="none" stroke="none"/><text class="meas" style="visibility:hidden"></text><text class="pt"><textPath class="tp" href="#cp' + l.id + '"></textPath></text><path class="hit" fill="none" stroke="transparent"/><path class="pl a" fill="none" stroke="#ff7a3d" stroke-dasharray="6 5"/><path class="pl b" fill="none" stroke="#ff7a3d" stroke-dasharray="6 5"/>' + [0, 1, 2, 3].map((i) => '<circle class="ph" data-i="' + i + '" r="' + (i % 3 ? 10 : 13) + '" fill="' + (i % 3 ? '#fff' : '#ff7a3d') + '" stroke="#ff7a3d" stroke-width="3"/>').join('') + '</svg>';
+function applyPath(el, l, e) {
+  const svg = el.firstChild, q = l.pts, d = 'M' + q[0] + ' C' + q[1] + ' ' + q[2] + ' ' + q[3];
+  el.style.cssText = 'left:0;top:0;width:1280px;height:720px;opacity:1';
+  svg.querySelectorAll('.road,.cur,.hit').forEach((x) => x.setAttribute('d', d));
+  const road = svg.querySelector('.road'); road.setAttribute('stroke', l.road ? l.roadColor : 'none'); road.setAttribute('stroke-width', l.roadW);
+  road.setAttribute('stroke-linecap', 'round'); { const ln = svg.querySelector('.cur').getTotalLength(); if (l.draw) { road.style.strokeDasharray = ln; road.style.strokeDashoffset = ln * (1 - e); } else { road.style.strokeDasharray = ''; road.style.strokeDashoffset = ''; } }
+  svg.querySelector('.hit').setAttribute('stroke-width', Math.max(70, l.road ? l.roadW : 0));
+  svg.querySelector('.pl.a').setAttribute('d', 'M' + q[0] + ' L' + q[1]); svg.querySelector('.pl.b').setAttribute('d', 'M' + q[3] + ' L' + q[2]);
+  svg.querySelectorAll('.ph').forEach((c, i) => { c.setAttribute('cx', q[i][0]); c.setAttribute('cy', q[i][1]); });
+  svg.style.transform = l.persp ? 'rotateX(' + l.persp + 'deg)' : ''; svg.style.transformOrigin = '50% 100%';
+  const t = svg.querySelector('.pt'), m = svg.querySelector('.meas'), tp = svg.querySelector('.tp');
+  [t, m].forEach((x) => { x.style.fontFamily = l.fontFace || FONTS[l.font]; x.style.fontSize = l.size + 'px'; x.style.fontWeight = l.weight; x.style.letterSpacing = l.track + 'em'; x.style.whiteSpace = 'pre'; });
+  t.style.fill = l.color; t.style.opacity = l.fade ? Math.min(1, e * 1.4) : 1;
+  t.style.filter = (l.shadow ? 'drop-shadow(6px 8px 6px rgba(0,0,0,.35)) ' : '') + (l.glow ? 'drop-shadow(0 0 10px rgba(255,255,255,.9))' : '');
+  m.textContent = l.text; const unit = m.getComputedTextLength() || 100, len = svg.querySelector('.cur').getTotalLength(), reps = Math.ceil((len + unit) / unit) + 1, txt = l.text.repeat(reps);
+  if (tp.textContent !== txt) tp.textContent = txt;
+  tp.setAttribute('startOffset', (-unit + ((e * l.speed * unit) % unit)) + 'px');
+}
+function propsPath(p, l) {
+  const fld = (lab, inner) => '<div class="fld"><label>' + lab + '</label>' + inner + '</div>';
+  const chk = (id, v) => '<input type="checkbox" id="' + id + '"' + (v ? ' checked' : '') + '>';
+  const rng = (id, a, b, v) => '<input type="range" id="' + id + '" min="' + a + '" max="' + b + '" value="' + v + '">';
+  const fonts = FNAME.map((n, i) => '<option value="' + i + '"' + (l.font === i && !l.fontFace ? ' selected' : '') + '>' + n + '</option>').join('') + (l.fontFace ? '<option selected>自定义字体</option>' : '');
+  const wts = [400, 700, 900].map((w) => '<option' + (l.weight === w ? ' selected' : '') + '>' + w + '</option>').join('');
+  p.innerHTML = '<h3>曲线字</h3><div class="hint" style="margin:0 0 8px">拖橙色端点和白色控制点改弯度；拖路面整体平移。</div>' +
+    fld('内容', '<textarea id="pt" rows="2">' + l.text + '</textarea>') + fld('字体', '<select id="pf">' + fonts + '</select>') +
+    fld('', '<button id="bFont">上传字体文件</button>') + '<input id="fFont" type="file" accept=".ttf,.otf,.woff,.woff2" hidden>' +
+    fld('字号', rng('ps', 24, 320, l.size)) + fld('字重', '<select id="pw">' + wts + '</select>') + fld('字距', rng('pk', -100, 200, l.track * 1000)) + fld('字颜色', '<input type="color" id="pc" value="' + l.color + '">') +
+    '<h3>路面（字跟着走的那条路）</h3>' + fld('显示路面', chk('prd', l.road)) + fld('路宽', rng('prw', 20, 500, l.roadW)) + fld('路颜色', '<input type="color" id="prc" value="' + l.roadColor + '">') +
+    fld('躺倒透视', rng('pp', 0, 70, l.persp)) + fld('投影', chk('psh', l.shadow)) + fld('发光', chk('pg', l.glow)) +
+    '<h3>动效</h3>' + fld('走多远', rng('psp', -300, 300, l.speed * 100)) + fld('淡入', chk('mf', l.fade)) + fld('逐渐画出', chk('pdr', l.draw)) + fld('延迟出场', rng('pdl', 0, 80, Math.round((l.delay || 0) * 100))) +
+    '<div class="hint">“走多远”= 进度 0→100% 时字沿路走几个词的长度（负数反方向）。</div><h3>图层</h3><div class="grid2"><button id="bRst">重置曲线</button><button id="bDup">复制</button><button id="bDel">删除</button></div>';
+  const on = (id, f, ev = 'input') => { const e = $(id, p); e.addEventListener(ev, () => { f(e); refresh(l.id); }); };
+  on('#pt', (e) => (l.text = e.value || ' ')); on('#pf', (e) => { l.font = +e.value; delete l.fontFace; }, 'change'); on('#ps', (e) => (l.size = +e.value)); on('#pw', (e) => (l.weight = +e.value), 'change'); on('#pk', (e) => (l.track = e.value / 1000)); on('#pc', (e) => (l.color = e.value));
+  on('#prd', (e) => (l.road = e.checked ? 1 : 0), 'change'); on('#prw', (e) => (l.roadW = +e.value)); on('#prc', (e) => (l.roadColor = e.value)); on('#pp', (e) => (l.persp = +e.value)); on('#psh', (e) => (l.shadow = e.checked ? 1 : 0), 'change'); on('#pg', (e) => (l.glow = e.checked ? 1 : 0), 'change'); on('#psp', (e) => (l.speed = e.value / 100)); on('#mf', (e) => (l.fade = e.checked ? 1 : 0), 'change'); on('#pdl', (e) => (l.delay = e.value / 100)); on('#pdr', (e) => (l.draw = e.checked ? 1 : 0), 'change');
+  $('#bFont', p).onclick = () => $('#fFont', p).click();
+  $('#fFont', p).onchange = async (e) => { const f = e.target.files[0]; if (!f) return; const name = 'U' + Date.now(), ff = new FontFace(name, await f.arrayBuffer()); await ff.load(); document.fonts.add(ff); l.fontFace = name + ', sans-serif'; l.fontData = await new Promise((ok) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.readAsDataURL(f); }); render(); };
+  $('#bRst', p).onclick = () => { l.pts = [[760, -40], [760, 330], [260, 300], [500, 780]]; render(); };
+  $('#bDup', p).onclick = () => { const c = JSON.parse(JSON.stringify(l)); c.id = uid++; c.pts = c.pts.map((q) => [q[0] + 40, q[1] + 40]); S.layers.push(c); sel = c.id; render(); };
+  $('#bDel', p).onclick = () => del();
+}
+let S = { layers: [], bg: 'l' }, sel = null, uid = 1, prog = 1, ease = EASES['丝滑出（0.19,1,0.22,1）'];
+const save = () => { try { localStorage.setItem('wbstudio', JSON.stringify(S)); } catch (e) { } };
+try { const t = JSON.parse(localStorage.getItem('wbstudio') || 'null'); if (t && t.layers) { S = t; uid = Math.max(0, ...S.layers.map((l) => l.id)) + 1; } } catch (e) { }
+
+function loadTpl(n) { S.layers = TPL[n](); S.bg = S.layers[0].bg || 'l'; S.layers.forEach((l) => (l.id = uid++)); S.layers.forEach((l) => { if (l.followIdx != null) { l.follow = S.layers[l.followIdx].id; delete l.followIdx; } }); sel = null; render(); }
+function bez([x1, y1, x2, y2]) { const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx, cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by; const X = (t) => ((ax * t + bx) * t + cx) * t, Y = (t) => ((ay * t + by) * t + cy) * t, dX = (t) => (3 * ax * t + 2 * bx) * t + cx; return (x) => { let t = x; for (let i = 0; i < 8; i++) { const e = X(t) - x; if (Math.abs(e) < 1e-5) break; const d = dX(t); if (Math.abs(d) < 1e-6) break; t -= e / d; } return Y(Math.min(1, Math.max(0, t))); }; }
+
+const stage = $('#stage');
+function fit() { const m = $('main'), k = Math.min((m.clientWidth - 40) / W, (m.clientHeight - 40) / H); $('#wrap').style.transform = 'scale(' + k + ')'; return k; }
+let K = fit(); addEventListener('resize', () => (K = fit()));
+
+function pixDraw(el, l, e) {
+  const cv = el.querySelector('canvas'); if (!cv) return; el._e = e;
+  const W = Math.round(l.w), H = Math.round(l.h), n = (l.pix && l.pix.n) || 34, m = Math.max(2, Math.round(n * H / W));
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const hs = (k, a) => { let x = Math.sin(k * 127.1 + a * 311.7) * 43758.5453; return x - Math.floor(x); };
+  const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  if (!el._pd || el._pd.src !== l.src || el._pd.n !== n || el._pd.W !== W || el._pd.H !== H) {
+    el._pd = { src: l.src, n: n, W: W, H: H, cells: null };
+    const im = new Image(); im.onload = () => {
+      const t = document.createElement('canvas'); t.width = n; t.height = m; const x = t.getContext('2d'); const ar = W / H, ir = im.width / im.height; let sw = im.width, sh = im.height, sx = 0, sy = 0;
+      if (ir > ar) { sw = im.height * ar; sx = (im.width - sw) / 2; } else { sh = im.width / ar; sy = (im.height - sh) / 2; }
+      x.drawImage(im, sx, sy, sw, sh, 0, 0, n, m); const d = x.getImageData(0, 0, n, m).data;
+      let tr = 0, tg = 0, tb = 0; for (let i = 0; i < n; i++) { tr += d[i * 4]; tg += d[i * 4 + 1]; tb += d[i * 4 + 2]; } tr /= n; tg /= n; tb /= n;
+      const cells = [];
+      for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) {
+        const o = (j * n + i) * 4, k = j * n + i; if (d[o + 3] < 10) continue; const dx = (i + .5) / n - .5, dy = (j + .5) / m - .5, dd = Math.min(1, Math.hypot(dx, dy) / .62);
+        const sky = Math.hypot(d[o] - tr, d[o + 1] - tg, d[o + 2] - tb) < 60;
+        let keep = 1 - sm(.3, .95, dd) * .9; if (sky) keep *= .22;
+        const vis = hs(k, 1) < keep, stray = !vis && hs(k, 2) < (sky ? .05 : .13), ang = Math.atan2(dy, dx), far = 14 + hs(k, 3) * 90;
+        if (!vis && !stray) continue;
+        cells.push({ i: i, j: j, c: 'rgb(' + d[o] + ',' + d[o + 1] + ',' + d[o + 2] + ')', stray: stray, fx: stray ? Math.cos(ang) * far : 0, fy: stray ? Math.sin(ang) * far : 0, sz: stray ? .45 + hs(k, 4) * .55 : 1, t: hs(k, 5) * .55 + dd * .25, rx: (hs(k, 6) - .5) * W * .6, ry: (hs(k, 7) - .5) * H * .6 });
+      }
+      el._pd.cells = cells; pixDraw(el, l, el._e);
+    }; im.src = l.src; return;
+  }
+  const cells = el._pd.cells, c = cv.getContext('2d'); c.clearRect(0, 0, W, H); if (!cells) return;
+  const cw = W / n, ch = H / m, ez = (v) => 1 - Math.pow(1 - v, 3);
+  for (const q of cells) {
+    const loc = ez(Math.min(1, Math.max(0, (e - q.t * .65) / .35))); if (loc <= 0) continue;
+    const px = q.i * cw + q.fx * loc + q.rx * (1 - loc), py = q.j * ch + q.fy * loc + q.ry * (1 - loc), w = cw * q.sz, h = ch * q.sz;
+    c.globalAlpha = Math.min(1, loc * 1.5); c.fillStyle = q.c; c.fillRect(px + (cw - w) / 2 - .3, py + (ch - h) / 2 - .3, w + .6, h + .6);
+  }
+  c.globalAlpha = 1;
+}
+function curlSvg(e) {
+  const a = Math.max(.01, 100 * e), A = 100 - a, f = (x) => x.toFixed(2);
+  return '<svg viewBox="0 0 100 100" preserveAspectRatio="none"><defs><linearGradient id="cg" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9aa0aa"/><stop offset=".55" stop-color="#fff"/><stop offset="1" stop-color="#d4d7dc"/></linearGradient><filter id="cb" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="' + f(.5 + a * .05) + '"/></filter></defs>' +
+    '<path d="M' + f(A) + ' 0L100 0L100 ' + f(a) + 'Q' + f(100 - a * .55) + ' ' + f(a * .55) + ' ' + f(A) + ' 0Z" fill="currentColor"/>' +
+    '<path d="M' + f(A + a * .15) + ' ' + f(a * .2) + 'L' + f(100 - a * .1) + ' ' + f(a * 1.05) + 'L' + f(A + a * .3) + ' ' + f(a * 1.1) + 'Z" fill="#000" opacity=".3" filter="url(#cb)"/>' +
+    '<path d="M' + f(A) + ' 0Q' + f(100 - a * .55) + ' ' + f(a * .55) + ' 100 ' + f(a) + 'Q' + f(100 - a * .08) + ' ' + f(a * .92) + ' ' + f(A) + ' ' + f(a) + 'Q' + f(A + a * .02) + ' ' + f(a * .1) + ' ' + f(A) + ' 0Z" fill="url(#cg)"/></svg>';
+}
+function applyStyle(el, l) {
+  const dl = Math.min(.9, l.delay || 0), e = bez(ease)(Math.max(0, Math.min(1, (prog - dl) / (1 - dl)))), p = 1 - e; // p: 1 at start -> 0 at end
+  if (l.type === 'ptext') return applyPath(el, l, e);
+  if (l.shape === 'curlD') el.innerHTML = curlSvg(e);
+  let dx = l.move[0] * p, dy = l.move[1] * p, sc = 1 + (l.scale - 1) * p, X = l.x, Y = l.y, ex = 0;
+  const pl = l.follow && find(l.follow);
+  if (pl && pl.type === 'ptext') { const q = bzPoint(pl.pts, (l.t0 ?? 0) + ((l.t1 ?? 1) - (l.t0 ?? 0)) * e); X = q.x; Y = q.y; dx = dy = 0; if (l.orient) ex = q.a; }
+  el.style.clipPath = l.clip === 'diamond' ? 'polygon(50% 0,100% 50%,50% 100%,0 50%)' : /^arc/.test(l.clip || '') ? ({ arc: 'ellipse(58% 118% at 0% 50%)', arcW: 'ellipse(60.5% 123% at 0% 50%)', arcR: 'ellipse(58% 118% at 100% 50%)', arcRW: 'ellipse(60.5% 123% at 100% 50%)' }[l.clip] || '') : ''; el.style.left = X + 'px'; el.style.top = Y + 'px';
+  el.style.transform = `translate(-50%,-50%) translate(${dx}px,${dy}px) rotateY(${(l.rotY || 0) * (1 + p * .5) + (l.spin || 0) * p}deg) rotateX(${l.persp}deg) rotate(${l.rot + ex}deg) skew(${(l.sk || [0, 0])[0]}deg,${(l.sk || [0, 0])[1]}deg) scale(${sc})`;
+  el.style.opacity = (l.fade ? Math.min(1, e * 1.4) : 1) * (l.alpha == null ? 1 : l.alpha);
+  el.style.color = l.color;
+  const sh = [];
+  if (l.shadow) sh.push('14px 18px 16px rgba(0,0,0,.28)');
+  if (l.glow && l.gc) sh.push('0 0 .06em ' + l.gc, '0 0 .22em ' + l.gc, '0 0 .5em ' + l.gc); else if (l.glow) sh.push('0 0 .12em rgba(255,255,255,.95)', '0 0 .4em rgba(190,255,190,.7)', '0 0 .9em rgba(120,255,140,.5)');
+  el.style.borderRadius = l.rad ? l.rad + 'px' : ''; if (l.rad) el.style.overflow = 'hidden';
+  el.style.mixBlendMode = l.blend ? 'difference' : '';
+  if (l.type === 'text') { el.style.textShadow = sh.join(','); el.style.fontFamily = FONTS[l.font] || l.fontFace || 'sans-serif'; if (l.fontFace) el.style.fontFamily = l.fontFace; el.style.fontSize = l.size + 'px'; el.style.fontStyle = l.ital ? 'italic' : 'normal'; el.style.fontWeight = l.weight; el.style.letterSpacing = l.track + 'em';
+    if (l.fill) { el.style.backgroundImage = 'url("' + l.fill + '")'; el.style.backgroundSize = 'cover'; el.style.backgroundPosition = 'center'; el.style.webkitBackgroundClip = 'text'; el.style.backgroundClip = 'text'; el.style.webkitTextFillColor = 'transparent'; el.style.textShadow = 'none'; } else { el.style.backgroundImage = ''; el.style.webkitTextFillColor = ''; } }
+  else { el.style.width = l.w + 'px'; el.style.height = l.h + 'px'; el.style.filter = (l.shadow ? 'drop-shadow(10px 14px 10px rgba(0,0,0,.3)) ' : '') + (l.glow ? 'drop-shadow(0 0 14px rgba(255,255,255,.7))' : ''); if (l.pix && l.shape === 'img') pixDraw(el, l, e); }
+}
+function render() {
+  stage.style.background = S.bg === 'g' ? 'radial-gradient(ellipse at 50% 30%,#3a5a3a,#1a2b1a 70%)' : S.bg === 'd' ? '#1b1d22' : '#f1f1ee';
+  stage.innerHTML = '';
+  S.layers.forEach((l) => {
+    const el = document.createElement('div'); el.className = 'L' + (sel === l.id ? ' sel' : ''); el.dataset.id = l.id;
+    if (l.type === 'ptext') { el.classList.add('P'); el.innerHTML = pathSvg(l); }
+    else if (l.type === 'text') el.textContent = l.text;
+    else if (l.shape === 'img' && l.cut) { el.style.overflow = 'hidden'; el.innerHTML = '<img src="' + l.src + '" style="position:absolute;top:0;height:100%;width:' + l.fw + 'px;left:' + (-l.cut[0] * l.fw) + 'px;max-width:none;object-fit:cover;display:block;pointer-events:none">'; }
+    else if (l.shape === 'vid') { el.style.overflow = 'hidden'; if (el.dataset.v !== l.src) { el.dataset.v = l.src; el.innerHTML = '<iframe src="https://player.vimeo.com/video/' + l.src + '?background=1&autoplay=1&loop=1&muted=1&autopause=0" allow="autoplay; fullscreen" style="position:absolute;left:50%;top:50%;width:100%;height:100%;min-width:' + (l.h * 16 / 9) + 'px;min-height:' + (l.w * 9 / 16) + 'px;transform:translate(-50%,-50%);border:0;pointer-events:none"></iframe>'; } }
+    else if (l.shape === 'img' && l.pix) el.innerHTML = '<canvas style="width:100%;height:100%;display:block;pointer-events:none"></canvas>';
+    else if (l.shape === 'img') el.innerHTML = '<img src="' + l.src + '" style="width:100%;height:100%;object-fit:' + (l.clip ? 'cover' : 'contain') + ';display:block;pointer-events:none">';
+    else el.innerHTML = SHAPES[l.shape];
+    if (l.type !== 'ptext') el.insertAdjacentHTML('beforeend', '<div class="hd"></div><div class="rot"></div>');
+    applyStyle(el, l); stage.appendChild(el);
+  });
+  list(); props(); save();
+}
+const find = (id) => S.layers.find((l) => l.id === id), els = (id) => $('.L[data-id="' + id + '"]');
+function refresh(id) { const l = find(id), e = els(id); if (l && e) { if (l.type === 'text') { e.firstChild.nodeValue = l.text; } applyStyle(e, l); } save(); }
+function list() {
+  const box = $('#layers'); box.innerHTML = '';
+  [...S.layers].reverse().forEach((l) => { const d = document.createElement('div'); d.className = 'll' + (sel === l.id ? ' sel' : ''); d.innerHTML = `<span>${l.type === 'ptext' ? '曲线字 · ' + l.text.trim() : l.type === 'text' ? '字 · ' + l.text.replace(/\n/g, ' ') : '物 · ' + (ONAME[l.shape] || '图片')}</span><button data-up>↑</button><button data-dn>↓</button>`; d.onclick = (e) => { if (e.target.dataset.up !== undefined) mv(l.id, 1); else if (e.target.dataset.dn !== undefined) mv(l.id, -1); else { sel = l.id; render(); } }; box.appendChild(d); });
+}
+function mv(id, d) { const i = S.layers.findIndex((l) => l.id === id), j = i + d; if (j < 0 || j >= S.layers.length) return;[S.layers[i], S.layers[j]] = [S.layers[j], S.layers[i]]; render(); }
+
+function props() {
+  const p = $('#props'), l = sel && find(sel);
+  if (!l) { p.innerHTML = '<div class="empty">点舞台上的字或物体，<br>在这里改它的字体、颜色、大小、透视、动效。<br><br>背景：</div><div class="grid2"><button data-bg="l">浅灰</button><button data-bg="d">深色</button><button data-bg="g">绿色聚光</button></div>'; p.querySelectorAll('[data-bg]').forEach((b) => (b.onclick = () => { S.bg = b.dataset.bg; render(); })); return; }
+  if (l.type === 'ptext') return propsPath(p, l);
+  let h = '';
+  if (l.type === 'text') h += `<h3>文字</h3><div class="fld"><label>内容</label><textarea id="pt" rows="2">${l.text}</textarea></div>
+    <div class="fld"><label>字体</label><select id="pf">${FNAME.map((n, i) => `<option value="${i}" ${l.font === i && !l.fontFace ? 'selected' : ''}>${n}</option>`).join('')}${l.fontFace ? '<option selected>自定义字体</option>' : ''}</select></div>
+    <div class="fld"><label></label><button id="bFont">上传字体文件 (.ttf/.otf/.woff)</button></div><input id="fFont" type="file" accept=".ttf,.otf,.woff,.woff2" hidden>
+    <div class="fld"><label>字号</label><input type="range" id="ps" min="20" max="520" value="${l.size}"></div>
+    <div class="fld"><label>字重</label><select id="pw">${[400, 700, 900].map((w) => `<option ${l.weight === w ? 'selected' : ''}>${w}</option>`).join('')}</select></div>
+    <div class="fld"><label>字距</label><input type="range" id="pk" min="-100" max="100" value="${l.track * 1000}"></div>`;
+  else h += `<h3>物体</h3><div class="fld"><label>换成</label><select id="pshape">${Object.keys(ONAME).map((k) => `<option value="${k}" ${l.shape === k ? 'selected' : ''}>${ONAME[k]}</option>`).join('')}${l.shape === 'img' ? '<option value="img" selected>图片</option>' : ''}</select></div>
+    <div class="fld"><label>宽</label><input type="range" id="pwid" min="30" max="900" value="${l.w}"></div>`;
+  if (l.shape === 'img' && !l.cut) h += '<h3>像素消散</h3><div class="fld"><label>开启</label><input type="checkbox" id="ppx" ' + (l.pix ? 'checked' : '') + '></div><div class="fld"><label>格子列数</label><input type="number" id="pxn" min="12" max="90" value="' + ((l.pix && l.pix.n) || 40) + '"></div><div class="hint">把图变成方块马赛克：边缘的方块消散、飞散，进场时从四周聚拢。</div>';
+  if (l.shape === 'img' && !l.cut) h += '<h3>切成竖条</h3><div class="fld"><label>条数</label><input type="number" id="nstr" min="2" max="12" value="4"></div><div class="fld"><label>错开间隔</label><input type="range" id="gstr" min="0" max="25" value="8"></div><div class="fld"><label></label><button id="bCut">一键切成 N 条</button></div><div class="hint">每条各自从上/下交替滑入，并按间隔依次出场。</div>';
+  { const paths = S.layers.filter((x) => x.type === 'ptext');
+    h += '<h3>沿曲线走</h3><div class="fld"><label>跟随</label><select id="pfol"><option value="">不跟随（自己摆）</option>' + paths.map((x) => '<option value="' + x.id + '"' + (l.follow === x.id ? ' selected' : '') + '>曲线字 · ' + x.text.trim() + '</option>').join('') + '</select></div>';
+    if (l.follow) h += '<div class="fld"><label>起点位置</label><input type="range" id="pt0" min="0" max="100" value="' + Math.round((l.t0 ?? 0) * 100) + '"></div><div class="fld"><label>终点位置</label><input type="range" id="pt1" min="0" max="100" value="' + Math.round((l.t1 ?? 1) * 100) + '"></div><div class="fld"><label>朝向曲线</label><input type="checkbox" id="por"' + (l.orient ? ' checked' : '') + '></div><div class="hint">进度 0→100% 时，物体从“起点位置”沿曲线走到“终点位置”。跟随时位置由曲线决定，拖曲线改路线。</div>';
+    else if (!paths.length) h += '<div class="hint">先加一条“曲线字”，再回来选它。</div>'; }
+  h += `<h3>外观</h3><div class="fld"><label>颜色</label><input type="color" id="pc" value="${l.color}"></div>
+    <div class="fld"><label>旋转</label><input type="range" id="pr" min="-180" max="180" value="${l.rot}"></div>
+    <div class="fld"><label>斜切 X</label><input type="range" id="psx" min="-70" max="70" value="${(l.sk || [0, 0])[0]}"></div><div class="fld"><label>斜切 Y</label><input type="range" id="psy" min="-70" max="70" value="${(l.sk || [0, 0])[1]}"></div>
+    <div class="fld"><label>躺倒透视</label><input type="range" id="pp" min="0" max="80" value="${l.persp}"></div>
+    <div class="fld"><label>左右卷曲</label><input type="range" id="pry" min="-70" max="70" value="${l.rotY || 0}"></div>
+    <div class="fld"><label>入场3D旋转</label><input type="range" id="psp" min="-360" max="360" value="${l.spin || 0}"></div>
+    <div class="fld"><label>投影</label><input type="checkbox" id="psh" ${l.shadow ? 'checked' : ''}></div>
+    <div class="fld"><label>发光</label><input type="checkbox" id="pg" ${l.glow ? 'checked' : ''}></div>
+    <div class="fld"><label>反色混合</label><input type="checkbox" id="pbl" ${l.blend ? 'checked' : ''}></div>${l.type === 'text' ? `<div class="fld"><label>字里填图</label><input type="checkbox" id="pfi" ${l.fill ? 'checked' : ''}></div><div class="fld"><label></label><button id="pfu">上传填充照片</button></div><input id="pff" type="file" accept="image/*" hidden>` : ''}
+    <div class="hint">反色混合：字跨过照片边缘时，在白底上是深色、在照片上自动变浅（字色请设白色）。</div>
+    <h3>动效（起点 → 你摆的位置）</h3>
+    <div class="fld"><label>起点 ←→</label><input type="range" id="mx" min="-700" max="700" value="${l.move[0]}"></div>
+    <div class="fld"><label>起点 ↑↓</label><input type="range" id="my" min="-500" max="500" value="${l.move[1]}"></div>
+    <div class="fld"><label>起点缩放</label><input type="range" id="msc" min="10" max="300" value="${l.scale * 100}"></div>
+    <div class="fld"><label>淡入</label><input type="checkbox" id="mf" ${l.fade ? 'checked' : ''}></div>
+    <div class="fld"><label>延迟出场</label><input type="range" id="mdl" min="0" max="80" value="${Math.round((l.delay || 0) * 100)}"></div>
+    <div class="hint">延迟出场：进度走了这么多百分比之后，这一层才开始动（做“一个接一个”）。把下面“进度”拉到 0%，就能看到起点；拉到 100% 是你摆好的位置。</div>
+    <h3>图层</h3><div class="grid2"><button id="bDup">复制</button><button id="bDel">删除</button></div>`;
+  p.innerHTML = h;
+  const on = (id, f, ev = 'input') => { const e = $(id, p); if (e) e.addEventListener(ev, () => { f(e); refresh(l.id); }); };
+  on('#pt', (e) => (l.text = e.value)); on('#pf', (e) => { l.font = +e.value; delete l.fontFace; }, 'change'); on('#ps', (e) => (l.size = +e.value)); on('#pw', (e) => (l.weight = +e.value), 'change'); on('#pk', (e) => (l.track = e.value / 1000));
+  on('#ppx', (e) => { l.pix = e.checked ? { n: +($('#pxn') ? $('#pxn').value : 40) || 40 } : null; render(); }, 'change'); on('#pxn', (e) => { if (l.pix) { l.pix.n = Math.max(12, Math.min(90, +e.value || 40)); render(); } }, 'change');
+  on('#pshape', (e) => { const k = e.value; if (k === 'img') return; l.shape = k; const s = OSIZE[k], r = l.w / OSIZE[k][0]; l.h = s[1] * r; render(); }, 'change'); on('#pwid', (e) => { const r = l.h / l.w; l.w = +e.value; l.h = l.w * r; });
+  on('#pfol', (e) => { if (e.value) { l.follow = +e.value; l.t0 ??= 0; l.t1 ??= 1; if (l.orient == null) l.orient = 1; } else delete l.follow; render(); }, 'change'); on('#pt0', (e) => (l.t0 = e.value / 100)); on('#pt1', (e) => (l.t1 = e.value / 100)); on('#por', (e) => (l.orient = e.checked ? 1 : 0), 'change');
+  if ($('#pfu', p)) { $('#pfu', p).onclick = () => $('#pff', p).click(); $('#pff', p).onchange = (e) => { const f = e.target.files[0]; if (!f) return; const fr = new FileReader(); fr.onload = () => { l.fill = fr.result; render(); }; fr.readAsDataURL(f); }; }
+  on('#pbl', (e) => (l.blend = e.checked ? 1 : 0), 'change'); if ($('#pfi', p)) on('#pfi', (e) => { if (e.checked) l.fill = PH('#7fd0d8', '#2b9bb0', '#0c4a5c'); else delete l.fill; }, 'change');
+  on('#pry', (e) => (l.rotY = +e.value)); on('#psp', (e) => (l.spin = +e.value)); on('#pc', (e) => (l.color = e.value)); on('#pr', (e) => (l.rot = +e.value)); on('#psx', (e) => { l.sk = [+e.value, (l.sk || [0, 0])[1]]; }); on('#psy', (e) => { l.sk = [(l.sk || [0, 0])[0], +e.value]; }); on('#pp', (e) => (l.persp = +e.value)); on('#psh', (e) => (l.shadow = e.checked ? 1 : 0), 'change'); on('#pg', (e) => (l.glow = e.checked ? 1 : 0), 'change');
+  if ($('#bCut', p)) $('#bCut', p).onclick = () => { const n = Math.max(2, Math.min(12, +$('#nstr', p).value || 4)), gap = +$('#gstr', p).value / 100, w = l.w / n, left = l.x - l.w / 2, out = []; for (let i = 0; i < n; i++) out.push(Object.assign({}, JSON.parse(JSON.stringify(l)), { id: uid++, x: left + w * (i + .5), w: w + 1, cut: [i / n, (i + 1) / n], fw: l.w, move: [0, i % 2 ? 420 : -420], fade: 1, delay: i * gap })); const at = S.layers.indexOf(l); S.layers.splice(at, 1, ...out); sel = out[0].id; render(); };
+  on('#mdl', (e) => (l.delay = e.value / 100)); on('#mx', (e) => (l.move[0] = +e.value)); on('#my', (e) => (l.move[1] = +e.value)); on('#msc', (e) => (l.scale = e.value / 100)); on('#mf', (e) => (l.fade = e.checked ? 1 : 0), 'change');
+  const bf = $('#bFont', p); if (bf) { bf.onclick = () => $('#fFont', p).click(); $('#fFont', p).onchange = async (e) => { const f = e.target.files[0]; if (!f) return; const name = 'U' + Date.now(); const ff = new FontFace(name, await f.arrayBuffer()); await ff.load(); document.fonts.add(ff); l.fontFace = name + ', sans-serif'; l.fontData = await new Promise((ok) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.readAsDataURL(f); }); render(); }; }
+  $('#bDup', p).onclick = () => { const c = JSON.parse(JSON.stringify(l)); c.id = uid++; c.x += 30; c.y += 30; S.layers.push(c); sel = c.id; render(); };
+  $('#bDel', p).onclick = () => del();
+}
+function del() { if (sel == null) return; S.layers = S.layers.filter((l) => l.id !== sel); sel = null; render(); }
+
+// --- drag / resize / rotate
+let drag = null;
+stage.addEventListener('pointerdown', (e) => {
+  const el = e.target.closest('.L'); if (!el) { sel = null; render(); return; }
+  const l = find(+el.dataset.id); sel = l.id; if (!el.classList.contains('sel')) { render(); }
+  const mode = l.type === 'ptext' ? (e.target.dataset.i !== undefined ? 'pt' : 'moveall') : e.target.classList.contains('hd') ? 'size' : e.target.classList.contains('rot') ? 'rot' : 'move';
+  drag = { l, mode, i: +e.target.dataset.i, pts0: l.pts && JSON.parse(JSON.stringify(l.pts)), x0: e.clientX, y0: e.clientY, lx: l.x, ly: l.y, size: l.size, w: l.w, h: l.h, rot: l.rot }; stage.setPointerCapture(e.pointerId); e.preventDefault();
+});
+stage.addEventListener('pointermove', (e) => {
+  if (!drag) return; const { l } = drag, dx = (e.clientX - drag.x0) / K, dy = (e.clientY - drag.y0) / K;
+  if (l.type === 'ptext') { l.pts = drag.mode === 'pt' ? drag.pts0.map((q, k) => (k === drag.i ? [Math.round(q[0] + dx), Math.round(q[1] + dy)] : q)) : drag.pts0.map((q) => [Math.round(q[0] + dx), Math.round(q[1] + dy)]); refresh(l.id); return; }
+  if (drag.mode === 'move') { l.x = Math.round(drag.lx + dx); l.y = Math.round(drag.ly + dy); }
+  else if (drag.mode === 'size') { const k = Math.max(.1, 1 + (dx + dy) / 2 / (l.type === 'text' ? drag.size : drag.w) * (l.type === 'text' ? 1.6 : 1)); if (l.type === 'text') l.size = Math.max(16, Math.round(drag.size * k)); else { l.w = Math.round(drag.w * k); l.h = Math.round(drag.h * k); } }
+  else { const r = els(l.id).getBoundingClientRect(), a = Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)) * 180 / Math.PI + 90; l.rot = Math.round(a); }
+  refresh(l.id);
+});
+const end = () => { if (drag) { drag = null; props(); } }; stage.addEventListener('pointerup', end); stage.addEventListener('pointercancel', end);
+addEventListener('keydown', (e) => {
+  if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return; const l = sel && find(sel); if (!l) return;
+  if (e.key === 'Delete' || e.key === 'Backspace') { del(); return; }
+  const s = e.shiftKey ? 10 : 1, m = { ArrowLeft: [-s, 0], ArrowRight: [s, 0], ArrowUp: [0, -s], ArrowDown: [0, s] }[e.key]; if (m) { if (l.pts) l.pts = l.pts.map((q) => [q[0] + m[0], q[1] + m[1]]); else { l.x += m[0]; l.y += m[1]; } refresh(l.id); e.preventDefault(); }
+});
+
+// --- left panel
+Object.keys(TPL).forEach((n) => { const b = document.createElement('button'); b.textContent = n; b.onclick = () => loadTpl(n); $('#tpl').appendChild(b); });
+Object.keys(ONAME).forEach((k) => { const b = document.createElement('button'); b.textContent = '＋ ' + ONAME[k]; b.onclick = () => { const l = O(k, 640, 360, 1); l.id = uid++; S.layers.push(l); sel = l.id; render(); }; $('#objs').appendChild(b); });
+document.querySelectorAll('[data-add]').forEach((b) => (b.onclick = () => { const l = b.dataset.add === 'path' ? P('SLOW DOWN ◆ ', [[200, 560], [480, 160], [800, 640], [1080, 200]], { road: 0, color: '#222', size: 96 }) : b.dataset.add === 'num' ? T("90'", 640, 360, 300, { font: 0, color: '#222' }) : T('新文字', 640, 360, 120, { font: 5, color: '#222' }); l.id = uid++; S.layers.push(l); sel = l.id; render(); }));
+$('#bImg').onclick = () => $('#fImg').click();
+$('#fImg').onchange = (e) => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { const im = new Image(); im.onload = () => { const w = 260, h = w * im.height / im.width; const l = O('img', 640, 360, 1, { w, h }); l.shape = 'img'; l.src = r.result; l.shadow = 0; l.id = uid++; S.layers.push(l); sel = l.id; render(); }; im.src = r.result; }; r.readAsDataURL(f); };
+$('#bNew').onclick = () => { S.layers = []; sel = null; render(); };
+function __rt(mode, dur) {
+  const stage = document.getElementById('stage'), wrap = document.getElementById('wrap');
+  S.layers.forEach((l) => {
+    const el = document.createElement('div'); el.className = 'L' + (l.type === 'ptext' ? ' P' : ''); el.dataset.id = l.id;
+    if (l.type === 'ptext') el.innerHTML = pathSvg(l);
+    else if (l.type === 'text') el.textContent = l.text;
+    else if (l.shape === 'img' && l.cut) { el.style.overflow = 'hidden'; el.innerHTML = '<img src="' + l.src + '" style="position:absolute;top:0;height:100%;width:' + l.fw + 'px;left:' + (-l.cut[0] * l.fw) + 'px;max-width:none;object-fit:cover;display:block">'; }
+    else if (l.shape === 'vid') { el.style.overflow = 'hidden'; el.innerHTML = '<iframe src="https://player.vimeo.com/video/' + l.src + '?background=1&autoplay=1&loop=1&muted=1&autopause=0" allow="autoplay; fullscreen" style="position:absolute;left:50%;top:50%;width:100%;height:100%;min-width:' + (l.h * 16 / 9) + 'px;min-height:' + (l.w * 9 / 16) + 'px;transform:translate(-50%,-50%);border:0;pointer-events:none"></iframe>'; }
+    else if (l.shape === 'img' && l.pix) el.innerHTML = '<canvas style="width:100%;height:100%;display:block;pointer-events:none"></canvas>';
+    else if (l.shape === 'img') el.innerHTML = '<img src="' + l.src + '" style="width:100%;height:100%;object-fit:' + (l.clip ? 'cover' : 'contain') + ';display:block">';
+    else el.innerHTML = SHAPES[l.shape];
+    stage.appendChild(el);
+  });
+  const els = Array.from(stage.children);
+  function apply() { S.layers.forEach((l, i) => applyStyle(els[i], l)); }
+  function fit() { wrap.style.transform = 'scale(' + Math.min(innerWidth / 1280, innerHeight / 720) + ')'; }
+  addEventListener('resize', fit); fit();
+  if (mode === 'scroll') {
+    const sp = document.getElementById('sp');
+    const f = () => { const m = sp.offsetHeight - innerHeight; prog = m > 0 ? Math.min(1, Math.max(0, scrollY / m)) : 1; apply(); };
+    addEventListener('scroll', f); f();
+  } else {
+    let raf = 0;
+    const play = () => { cancelAnimationFrame(raf); const t0 = performance.now(); const step = (t) => { prog = Math.min(1, (t - t0) / (dur * 1000)); apply(); if (prog < 1) raf = requestAnimationFrame(step); }; prog = 0; apply(); raf = requestAnimationFrame(step); };
+    play(); document.addEventListener('click', play);
+  }
+}
+function exportHTML(mode) {
+  const g = S.bg === 'g', bg = g ? 'radial-gradient(ellipse at 50% 30%,#3a5a3a,#1a2b1a 70%)' : S.bg === 'd' ? '#1b1d22' : '#f1f1ee', bodyBg = g ? '#1a2b1a' : S.bg === 'd' ? '#1b1d22' : '#f1f1ee';
+  const dur = +$('#dur').value || 2.4;
+  const fonts = S.layers.filter((l) => l.fontData && l.fontFace).map((l) => '@font-face{font-family:' + l.fontFace.split(',')[0] + ';src:url(' + l.fontData + ')}').join('\n');
+  const css = fonts + '\nhtml,body{margin:0}body{background:' + bodyBg + ';overflow-x:hidden}#view{position:fixed;inset:0;overflow:hidden}#wrap{position:absolute;left:50%;top:50%;width:1280px;height:720px;margin:-360px 0 0 -640px;transform-origin:50% 50%}#stage{position:absolute;inset:0;background:' + bg + ';overflow:hidden;perspective:1100px;perspective-origin:50% 40%}.L{position:absolute;user-select:none;transform-origin:50% 50%;white-space:pre;line-height:.95;text-align:center}.L svg{display:block;width:100%;height:100%;overflow:visible}.P{pointer-events:none;white-space:normal}.P .ph,.P .pl,.P .hit{display:none}' + (mode === 'scroll' ? '#sp{height:400vh}' : '');
+  const json = JSON.stringify(S).replace(/</g, '\\u003c');
+  const js = 'const FONTS=' + JSON.stringify(FONTS) + ';\nconst SHAPES=' + JSON.stringify(SHAPES) + ';\nconst S=' + json + ';\nconst ease=' + JSON.stringify(ease) + ';\nlet prog=0;\nconst find=(id)=>S.layers.find((l)=>l.id===id);\nconst pathSvg=' + pathSvg.toString() + ';\n' + [bez, bzPoint, applyPath, pixDraw, curlSvg, applyStyle].map((f) => f.toString()).join('\n') + '\n(' + __rt.toString() + ')(' + JSON.stringify(mode) + ',' + dur + ');';
+  const html = '<!DOCTYPE html>\n<html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>D.M studio</title><style>' + css + '</style></head><body>' + (mode === 'scroll' ? '<div id="sp"></div>' : '') + '<div id="view"><div id="wrap"><div id="stage"></div></div></div><script>' + js + '<\/script></body></html>';
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' })); a.download = 'scene-' + mode + '.html'; a.click();
+}
+// ===== 分段长页面 =====
+let SC = (() => { try { return JSON.parse(localStorage.getItem('wbscenes') || '[]'); } catch (e) { return []; } })();
+const scSave = () => { try { localStorage.setItem('wbscenes', JSON.stringify(SC)); } catch (e) { alert('场景太大，浏览器存不下（图片太多/太大）。导出后请尽快保存。'); } $('#bSc').textContent = '长页面（' + SC.length + '）'; };
+const scSnap = (name, len) => ({ name: name || '场景 ' + (SC.length + 1), len: len || 3, bg: S.bg, ease: ease, easeName: $('#ease').value, layers: JSON.parse(JSON.stringify(S.layers)) });
+function scPanel() {
+  let p = document.getElementById('scPanel');
+  if (!p) { p = document.createElement('div'); p.id = 'scPanel'; p.style.cssText = 'position:fixed;right:12px;top:56px;width:340px;max-height:78vh;overflow:auto;background:#161b22;border:1px solid #2d323b;border-radius:12px;padding:12px;z-index:60;font-size:13px;color:#e8eaee;box-shadow:0 12px 40px rgba(0,0,0,.5)'; document.body.appendChild(p); p.hidden = true; }
+  p.innerHTML = '<div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><b style="flex:1">分段长页面</b><span id="scX" style="cursor:pointer;color:#8b93a1">✕</span></div>' +
+    '<div style="color:#8b93a1;font-size:12px;margin-bottom:8px">把每个画面存成一个场景，按顺序排成一张可滚动的长页面。每个场景占若干屏：前段播放动效，后段停留，然后下一场景盖上来。</div>' +
+    '<div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap"><button id="scAdd" class="pri">＋ 把当前画面加入</button><button id="scExp" class="pri">导出长页面</button><button id="scClr">清空</button></div>' +
+    (SC.map((s, i) => '<div style="border:1px solid #2d323b;border-radius:8px;padding:8px;margin-bottom:6px"><div style="display:flex;gap:6px;align-items:center"><span style="color:#8b93a1">' + (i + 1) + '</span><input data-scn="' + i + '" value="' + s.name.replace(/"/g, '&quot;') + '" style="flex:1;min-width:0;background:#0e1116;border:1px solid #2d323b;color:#e8eaee;border-radius:6px;padding:3px 6px"><select data-scl="' + i + '" style="background:#0e1116;border:1px solid #2d323b;color:#e8eaee;border-radius:6px;padding:3px">' + [2, 3, 4, 5, 6].map((n) => '<option value="' + n + '"' + (s.len === n ? ' selected' : '') + '>' + n + ' 屏</option>').join('') + '</select></div><div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><button data-scload="' + i + '">载入编辑</button><button data-screp="' + i + '">用当前覆盖</button><button data-scup="' + i + '">↑</button><button data-scdn="' + i + '">↓</button><button data-scdel="' + i + '">✕</button></div></div>').join('') || '<div style="color:#8b93a1">还没有场景。先做好一个画面，再点“把当前画面加入”。</div>');
+}
+$('#bSc').onclick = () => { scPanel(); const p = document.getElementById('scPanel'); p.hidden = !p.hidden; };
+document.addEventListener('click', (e) => {
+  const t = e.target, d = t.dataset || {};
+  if (t.id === 'scX') document.getElementById('scPanel').hidden = true;
+  if (t.id === 'scAdd') { SC.push(scSnap()); scSave(); scPanel(); }
+  if (t.id === 'scClr') { if (confirm('清空所有场景？')) { SC = []; scSave(); scPanel(); } }
+  if (t.id === 'scExp') exportLong();
+  if (d.scdel != null) { SC.splice(+d.scdel, 1); scSave(); scPanel(); }
+  if (d.scup != null && +d.scup > 0) { const i = +d.scup; [SC[i - 1], SC[i]] = [SC[i], SC[i - 1]]; scSave(); scPanel(); }
+  if (d.scdn != null && +d.scdn < SC.length - 1) { const i = +d.scdn; [SC[i + 1], SC[i]] = [SC[i], SC[i + 1]]; scSave(); scPanel(); }
+  if (d.screp != null) { const i = +d.screp, o = SC[i]; SC[i] = scSnap(o.name, o.len); scSave(); scPanel(); }
+  if (d.scload != null) { const o = SC[+d.scload]; S = { layers: JSON.parse(JSON.stringify(o.layers)), bg: o.bg }; if (EASES[o.easeName]) { ease = EASES[o.easeName]; $('#ease').value = o.easeName; } uid = Math.max(0, ...S.layers.map((l) => l.id)) + 1; sel = null; render(); prog = 1; apply(); }
+});
+document.addEventListener('change', (e) => { const d = e.target.dataset || {}; if (d.scn != null) { SC[+d.scn].name = e.target.value; scSave(); } if (d.scl != null) { SC[+d.scl].len = +e.target.value; scSave(); } });
+function __rtLong() {
+  const root = document.getElementById('root'), secs = [], dots = document.getElementById('dots');
+  SC.forEach((sc, si) => {
+    const sec = document.createElement('section'); sec.className = 'sec'; sec.style.height = sc.len * 100 + 'vh'; sec.style.background = sc.pbg; sec.id = 's' + si;
+    const pin = document.createElement('div'); pin.className = 'pin'; const wrap = document.createElement('div'); wrap.className = 'wrap'; const stage = document.createElement('div'); stage.className = 'stage'; stage.style.background = sc.sbg;
+    S = sc; const els = sc.layers.map((l) => {
+      const el = document.createElement('div'); el.className = 'L' + (l.type === 'ptext' ? ' P' : ''); el.dataset.id = l.id;
+      if (l.type === 'ptext') el.innerHTML = pathSvg(l);
+      else if (l.type === 'text') el.textContent = l.text;
+      else if (l.shape === 'img' && l.cut) { el.style.overflow = 'hidden'; el.innerHTML = '<img src="' + l.src + '" style="position:absolute;top:0;height:100%;width:' + l.fw + 'px;left:' + (-l.cut[0] * l.fw) + 'px;max-width:none;object-fit:cover;display:block">'; }
+      else if (l.shape === 'vid') { el.style.overflow = 'hidden'; el.innerHTML = '<iframe src="https://player.vimeo.com/video/' + l.src + '?background=1&autoplay=1&loop=1&muted=1&autopause=0" allow="autoplay; fullscreen" style="position:absolute;left:50%;top:50%;width:100%;height:100%;min-width:' + (l.h * 16 / 9) + 'px;min-height:' + (l.w * 9 / 16) + 'px;transform:translate(-50%,-50%);border:0"></iframe>'; }
+      else if (l.shape === 'img' && l.pix) el.innerHTML = '<canvas style="width:100%;height:100%;display:block"></canvas>';
+      else if (l.shape === 'img') el.innerHTML = '<img src="' + l.src + '" style="width:100%;height:100%;object-fit:' + (l.clip ? 'cover' : 'contain') + ';display:block">';
+      else el.innerHTML = SHAPES[l.shape];
+      stage.appendChild(el); return el;
+    });
+    wrap.appendChild(stage); pin.appendChild(wrap); sec.appendChild(pin); root.appendChild(sec); secs.push({ sc, sec, wrap, els, last: -1 });
+    const a = document.createElement('a'); a.href = '#s' + si; a.title = sc.name; dots.appendChild(a);
+  });
+  const clamp = (x) => Math.min(1, Math.max(0, x));
+  function upd() {
+    const vh = innerHeight, k = Math.min(innerWidth / 1280, vh / 720); let act = 0;
+    secs.forEach((o, i) => {
+      const r = o.sec.getBoundingClientRect(); o.wrap.style.transform = 'scale(' + k + ')';
+      if (r.top < vh * .5) act = i;
+      if (r.bottom < -vh || r.top > vh * 1.5) return;
+      const h = r.height, t = -r.top, st = -.6 * vh, en = .7 * (h - vh), p = clamp((t - st) / Math.max(1, en - st));
+      if (Math.abs(p - o.last) < 1e-4) return; o.last = p;
+      S = o.sc; ease = o.sc.ease; prog = p; o.sc.layers.forEach((l, j) => applyStyle(o.els[j], l));
+    });
+    [...dots.children].forEach((d, i) => d.classList.toggle('on', i === act));
+  }
+  addEventListener('scroll', upd); addEventListener('resize', () => { secs.forEach((o) => (o.last = -1)); upd(); }); upd();
+}
+function exportLong() {
+  if (!SC.length) return alert('还没有场景。先点“把当前画面加入”。');
+  const sbgOf = (b) => b === 'g' ? 'radial-gradient(ellipse at 50% 30%,#3a5a3a,#1a2b1a 70%)' : b === 'd' ? '#1b1d22' : '#f1f1ee';
+  const pbgOf = (s) => { const f = s.layers[0]; return f && f.bg ? f.color : s.bg === 'g' ? '#1a2b1a' : s.bg === 'd' ? '#1b1d22' : '#f1f1ee'; };
+  const scenes = SC.map((s) => ({ name: s.name, len: s.len, ease: s.ease, layers: s.layers, sbg: sbgOf(s.bg), pbg: pbgOf(s) }));
+  const fonts = [...new Map(scenes.flatMap((s) => s.layers).filter((l) => l.fontData && l.fontFace).map((l) => [l.fontFace.split(',')[0], l.fontData])).entries()].map(([n, d]) => '@font-face{font-family:' + n + ';src:url(' + d + ')}').join('\n');
+  const css = fonts + '\nhtml,body{margin:0;background:#111}.sec{position:relative}.pin{position:sticky;top:0;height:100vh;overflow:hidden}.wrap{position:absolute;left:50%;top:50%;width:1280px;height:720px;margin:-360px 0 0 -640px;transform-origin:50% 50%}.stage{position:absolute;inset:0;overflow:hidden;perspective:1100px;perspective-origin:50% 40%}.L{position:absolute;user-select:none;transform-origin:50% 50%;white-space:pre;line-height:.95;text-align:center}.L svg{display:block;width:100%;height:100%;overflow:visible}.P{pointer-events:none;white-space:normal}.P .ph,.P .pl,.P .hit{display:none}#dots{position:fixed;right:14px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:10px;z-index:9}#dots a{width:9px;height:9px;border-radius:50%;background:rgba(128,128,128,.5);border:1px solid rgba(255,255,255,.6);display:block}#dots a.on{background:#fff;transform:scale(1.35)}';
+  const json = JSON.stringify(scenes).replace(/</g, '\\u003c');
+  const js = 'const FONTS=' + JSON.stringify(FONTS) + ';\nconst SHAPES=' + JSON.stringify(SHAPES) + ';\nconst SC=' + json + ';\nlet S=SC[0],ease=SC[0].ease,prog=0;\nconst find=(id)=>S.layers.find((l)=>l.id===id);\nconst pathSvg=' + pathSvg.toString() + ';\n' + [bez, bzPoint, applyPath, pixDraw, curlSvg, applyStyle].map((f) => f.toString()).join('\n') + '\n(' + __rtLong.toString() + ')();';
+  const html = '<!DOCTYPE html>\n<html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + scenes[0].name.replace(/</g, '') + '</title><style>' + css + '</style></head><body><div id="root"></div><div id="dots"></div><script>' + js + '<\/script></body></html>';
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' })); a.download = 'long-page.html'; a.click();
+}
+$('#bSc').textContent = '长页面（' + SC.length + '）';
+$('#bExpA').onclick = () => exportHTML('auto'); $('#bExpS').onclick = () => exportHTML('scroll');
+$('#bExp').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 1)], { type: 'application/json' })); a.download = 'whitebox-scene.json'; a.click(); };
+$('#fImp').onchange = (e) => { const f = e.target.files[0]; if (!f) return; f.text().then((t) => { try { const j = JSON.parse(t); if (j.layers) { S = j; uid = Math.max(0, ...S.layers.map((l) => l.id)) + 1; sel = null; render(); } } catch (x) { alert('不是有效的场景 JSON'); } }); };
+if (location.protocol.startsWith('http')) fetch('/api/picks').then((r) => r.json()).then((a) => { const m = new Map(); a.forEach((p) => (p.easings || []).forEach((x) => /cubic-bezier/.test(x.v) && m.set(x.v, (m.get(x.v) || 0) + x.n))); const best = [...m.entries()].sort((x, y) => y[1] - x[1])[0]; if (!best) return; const v = /\(([^)]+)\)/.exec(best[0])[1].split(',').map(Number); EASES['你的选择 ' + best[0]] = v; fillEase(); $('#ease').value = '你的选择 ' + best[0]; ease = v; apply(); $('#bPic').textContent = '已读取 motion-picks.json（' + a.length + ' 项）'; }).catch(() => {});
+$('#bPic').onclick = () => $('#fPic').click();
+$('#fPic').onchange = (e) => { const f = e.target.files[0]; if (!f) return; f.text().then((t) => { try { const a = JSON.parse(t), m = new Map(); a.forEach((p) => (p.easings || []).forEach((x) => /cubic-bezier/.test(x.v) && m.set(x.v, (m.get(x.v) || 0) + x.n))); const best = [...m.entries()].sort((x, y) => y[1] - x[1])[0]; if (!best) return alert('选择里没有 cubic-bezier 缓动'); const v = /\(([^)]+)\)/.exec(best[0])[1].split(',').map(Number); EASES['你的选择 ' + best[0]] = v; fillEase(); $('#ease').value = '你的选择 ' + best[0]; ease = v; apply(); } catch (x) { alert('不是有效的选择 JSON'); } }); };
+
+// --- footer: scrub + play
+function fillEase() { $('#ease').innerHTML = Object.keys(EASES).map((k) => `<option>${k}</option>`).join(''); } fillEase();
+$('#ease').onchange = (e) => { ease = EASES[e.target.value]; apply(); };
+function apply() { S.layers.forEach((l) => { const e = els(l.id); if (e) applyStyle(e, l); }); $('#pn').textContent = Math.round(prog * 100) + '%'; $('#prog').value = prog * 1000; }
+$('#prog').oninput = (e) => { prog = e.target.value / 1000; apply(); };
+let raf = 0;
+$('#bPlay').onclick = () => { cancelAnimationFrame(raf); const d = (+$('#dur').value || 2.4) * 1000, t0 = performance.now(); sel = null; render(); $('#pv').hidden = false; const step = (t) => { const x = Math.min(1, (t - t0) / d); prog = x; apply(); if (x < 1) raf = requestAnimationFrame(step); else $('#pv').hidden = true; }; prog = 0; apply(); raf = requestAnimationFrame(step); };
+if (!S.layers.length) loadTpl('路面字'); else render(); apply();
+// ===== 参考底图 =====
+const refImg = document.createElement('img'); refImg.id = 'refImg'; refImg.hidden = true; refImg.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;z-index:50;opacity:.4';
+$('#wrap').appendChild(refImg);
+const refBar = document.createElement('div'); refBar.hidden = true; refBar.style.cssText = 'position:fixed;right:14px;bottom:62px;background:rgba(20,22,26,.94);border:1px solid #2d323b;border-radius:10px;padding:8px 10px;font-size:12px;color:#e8eaee;display:flex;gap:8px;align-items:center;z-index:70';
+refBar.innerHTML = '参考图 <input id="refOp" type="range" min="5" max="100" value="40" style="width:110px"> <span id="refPct">40%</span> <label><input id="refDiff" type="checkbox"> 差异色</label> <button id="refShow">隐藏</button> <button id="refMore">换图</button> <button id="refClr">移除</button>';
+document.body.appendChild(refBar);
+function setRef(src, op) { refImg.src = src; refImg.hidden = false; refBar.hidden = false; $('#refShow').textContent = '隐藏'; if (op) { $('#refOp').value = op; $('#refOp').oninput(); } }
+$('#refOp').oninput = () => { refImg.style.opacity = $('#refOp').value / 100; $('#refPct').textContent = $('#refOp').value + '%'; };
+$('#refDiff').onchange = () => { refImg.style.mixBlendMode = $('#refDiff').checked ? 'difference' : ''; };
+$('#refShow').onclick = () => { refImg.hidden = !refImg.hidden; $('#refShow').textContent = refImg.hidden ? '显示' : '隐藏'; };
+$('#refClr').onclick = () => { refImg.removeAttribute('src'); refImg.hidden = true; refBar.hidden = true; };
+$('#bRef').onclick = $('#refMore').onclick = () => $('#fRef').click();
+$('#fRef').onchange = (e) => { const f = e.target.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => setRef(rd.result, 40); rd.readAsDataURL(f); e.target.value = ''; };
+document.addEventListener('paste', (e) => { if (/INPUT|TEXTAREA/.test((e.target || {}).tagName || '')) return; const it = [...(e.clipboardData || { items: [] }).items].find((x) => x.type.startsWith('image/')); if (!it) return; const rd = new FileReader(); rd.onload = () => setRef(rd.result, 40); rd.readAsDataURL(it.getAsFile()); });
+function fromItem(id) {
+  const LIBX = window.LIB || [], it = LIBX.find((x) => x.id === id);
+  if (!it) { alert('没找到这个动效（需要 ../picker/data.js）'); return; }
+  const lines = (t, n) => { const w = String(t || '').split(/\s+/), out = []; let cur = ''; w.forEach((x) => { if ((cur + ' ' + x).trim().length > n && cur) { out.push(cur); cur = x; } else cur = (cur + ' ' + x).trim(); }); if (cur) out.push(cur); return out.join('\n'); };
+  let note = '', tpl = null;
+  if (it.kind === 'site') {
+    const rgb = (c) => { const m = /rgba?\(([^)]+)\)/.exec(c); if (!m) return null; const p = m[1].split(',').map(Number); return p.length > 3 && p[3] < .9 ? null : p.slice(0, 3); };
+    const cols = (it.colors || []).map(rgb).filter(Boolean), lum = (c) => (.299 * c[0] + .587 * c[1] + .114 * c[2]) / 255, hex = (c) => '#' + c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
+    const bgc = cols[0] || [20, 20, 24], dark = lum(bgc) < .5, acc = cols.find((c) => Math.max(...c) - Math.min(...c) > 70) || [255, 122, 61];
+    const fg = dark ? '#f4f4f2' : '#16161a', h1 = it.h1 || { text: it.name, font: '', size: '56px', weight: '600', ls: -.03 };
+    const serif = /serif|georgia|times|garamond|playfair|didone/i.test(h1.font) && !/sans/i.test(h1.font), mono = /mono|courier|code/i.test(h1.font);
+    const font = serif ? 2 : mono ? 4 : 8, wt = +h1.weight >= 700 ? 900 : +h1.weight >= 500 ? 700 : 400, px = parseFloat(h1.size) || 56, size = Math.max(48, Math.min(140, px * 1.5));
+    const rad = Math.max(0, ...((it.radii || []).map((r) => parseFloat(r.v)).filter((v) => v >= 8 && v <= 60))) || 24, stag = (it.scrollDriven || 0) > 30 ? .14 : .08, wgl = (it.tags || []).some((t) => ['webgl', 'three', 'spline', 'pixi'].includes(t));
+    const lay = it.layout || null, SX = 1280, SY = 720, bx = (b) => [(b.x + b.w / 2) * SX, (b.y + b.h / 2) * SY];
+    const size2 = lay && lay.h1 ? Math.max(30, Math.min(150, px * SX / 1440 * 1.05)) : size;
+    const body = lines(h1.text, Math.round((lay && lay.h1 ? Math.max(.3, Math.min(.9, lay.h1.w)) * SX : 1000) / (size2 * .55)));
+    const hp = lay && lay.h1 ? bx(lay.h1) : [420, 300], cp = lay && lay.cta ? bx(lay.cta) : [250, 560], cw = lay && lay.cta ? Math.max(90, lay.cta.w * SX) : 200, ch = lay && lay.cta ? Math.max(36, lay.cta.h * SY) : 54, np = lay && lay.nav ? bx(lay.nav) : [150, 40];
+    const L = [BG(hex(bgc), dark ? 'd' : 'l'),
+      T(body, hp[0], hp[1], size2, { font, weight: wt, color: fg, track: Math.max(-.08, Math.min(.05, h1.ls || 0)), move: [0, 70], fade: 1, delay: 0 }),
+      T(it.name, 110, Math.max(24, np[1]), 14, { font: 8, weight: 700, color: fg, track: .02, fade: 1, delay: stag }),
+      O('bar', cp[0], cp[1], 1, { w: cw, h: ch, color: hex(acc), rad: Math.min(54, ch / 2), shadow: 0, scale: .4, fade: 1, delay: stag * 3 }),
+      T(lay && lay.cta && lay.cta.text ? lay.cta.text : 'Get started', cp[0], cp[1], 16, { font: 8, weight: 700, color: lum(acc) > .55 ? '#111' : '#fff', track: 0, fade: 1, delay: stag * 3.2 })];
+    const mp = lay && lay.media ? bx(lay.media) : [960, 360], mw = lay && lay.media ? lay.media.w * SX : 360, mh = lay && lay.media ? lay.media.h * SY : 460;
+    if (lay && lay.media) L.splice(1, 0, IMG(PH(hex(acc), hex(acc.map((v) => v * .55)), hex(bgc.map((v) => v * .6))), mp[0], mp[1], mw, mh, { clip: 'rect', rad: lay.media.w > .8 ? 0 : rad, shadow: 0, alpha: .35, scale: .9, fade: 1, move: [0, 60], delay: stag * 2 }));
+    else if (wgl) L.push(O('ball', 960, 360, 2.6, { color: hex(acc), shadow: 1, glow: 1, gc: 'rgba(' + acc.join(',') + ',.6)', scale: .3, fade: 1, move: [80, 0], delay: stag * 2 }));
+    else L.push(IMG(PH(hex(acc), hex(acc.map((v) => v * .55)), hex(bgc.map((v) => v * .6))), 960, 360, 360, 460, { clip: 'rect', rad, shadow: 1, scale: .8, fade: 1, move: [0, 80], delay: stag * 2 }));
+    tpl = L;
+    const m = new Map(); (it.easings || []).forEach((x) => /cubic-bezier/.test(x.v) && m.set(x.v, x.n)); const best = [...m.entries()].sort((a, b) => b[1] - a[1])[0];
+    if (best) { const v = /\(([^)]+)\)/.exec(best[0])[1].split(',').map(Number); EASES['来自 ' + it.name + ' ' + best[0]] = v; fillEase(); $('#ease').value = '来自 ' + it.name + ' ' + best[0]; ease = v; }
+    const ds = (it.durations || []).map((d) => ({ s: /ms$/.test(d.v) ? parseFloat(d.v) / 1000 : parseFloat(d.v), n: d.n })).filter((d) => d.s >= .4).sort((a, b) => b.n - a.n)[0];
+    $('#dur').value = Math.max(1.2, (ds ? ds.s : .5) * 2.5).toFixed(1);
+    note = '<b>' + it.name + '</b>' + (lay ? ' · 已按原站版式摆放' : ' · 无版式数据（用通用版式）') + ' · 缓动 ' + (best ? best[0] : '无 cubic-bezier') + ' · 字 ' + h1.font + ' ' + h1.size + ' / ' + h1.weight + ' · 滚动驱动元素 ' + (it.scrollDriven || 0) + (wgl ? ' · WebGL（用发光球占位）' : '');
+  } else {
+    const txt = [it.feature, it.layout, it.motion, it.type].join(' ').toLowerCase();
+    const rules = [[/behind|overlap/, '标题压在物体后'], [/ring|arc|curved|carousel|perspective/, '透视画廊'], [/strip|filmstrip|horizontal|marquee/, 'Image by image 拼合'], [/giant|oversized|ghost|huge/, '大字围住物体']];
+    const hit = rules.find((r) => r[0].test(txt));
+    if (hit) tpl = TPL[hit[1]]();
+    else if (/window|mask|frame/.test(txt)) tpl = [BG('#efe9dc'), O('bar', 640, 400, 1, { w: 760, h: 400, color: '#2e3b34', rad: 40, shadow: 0, scale: .35, fade: 1 }), IMG(PH('#8fb08a', '#4f6b54', '#1f2a22'), 640, 400, 740, 380, { clip: 'rect', rad: 34, scale: .35, fade: 1 }), T('Hero title', 640, 95, 64, { font: 2, weight: 400, color: '#2e3b34', track: -.02, move: [0, -40], fade: 1, delay: .3 })];
+    else tpl = [BG('#f1efe9'), T('Headline', 400, 300, 120, { font: 8, weight: 900, color: '#16161a', track: -.03, move: [0, 70], fade: 1 }), IMG(PH('#d8b894', '#8a6a4a', '#2a2a22'), 940, 360, 340, 460, { clip: 'rect', rad: 28, shadow: 1, scale: .8, fade: 1, move: [0, 80], delay: .15 })];
+    note = '<b>' + it.name + '</b>（pin，动效为推测）<br>设计点：' + (it.feature || '') + '<br>动效：' + String(it.motion || '').replace(/^inferred:\s*/, '') + '<br>' + (hit ? '已套用模板「' + hit[1] + '」' : '没有现成模板，给了通用版式');
+  }
+  S.layers = tpl; S.bg = tpl[0].bg || 'l'; S.layers.forEach((l) => (l.id = uid++)); S.layers.forEach((l) => { if (l.followIdx != null) { l.follow = S.layers[l.followIdx].id; delete l.followIdx; } }); sel = null; render(); prog = 1; apply();
+  if (it.kind === 'site' && it.shot) setRef(it.shot, 40);
+  let n = document.getElementById('srcNote'); if (!n) { n = document.createElement('div'); n.id = 'srcNote'; n.style.cssText = 'position:fixed;left:250px;bottom:66px;max-width:520px;background:rgba(20,22,26,.92);border:1px solid #2d323b;border-radius:8px;padding:8px 12px;font-size:12px;color:#e8eaee;z-index:50'; document.body.appendChild(n); }
+  n.innerHTML = note + ' <span style="cursor:pointer;color:#8b93a1;margin-left:8px" onclick="this.parentNode.remove()">✕</span>';
+}
+{ const q = new URLSearchParams(location.search).get('item'); if (q) fromItem(q); }
+function applyPalette(P) {
+  const rgb = (c) => { if (!c || typeof c !== 'string') return null; let m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(c.trim()); if (m) { let h = m[1]; if (h.length === 3) h = [...h].map((x) => x + x).join(''); return [0, 2, 4].map((i) => parseInt(h.substr(i, 2), 16)); } m = /rgba?\(([^)]+)\)/.exec(c); return m ? m[1].split(',').slice(0, 3).map(Number) : null; };
+  const info = ([r, g, b]) => { r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn; let h = 0; if (d) h = (mx === r ? ((g - b) / d + (g < b ? 6 : 0)) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60; return { l, s: d ? d / (1 - Math.abs(2 * l - 1)) : 0, h }; };
+  const hexRgb = (h) => [1, 3, 5].map((i) => parseInt(h.substr(i, 2), 16));
+  const dark = info(hexRgb(P.bg)).l < .5, hues = [];
+  const role = (c) => { const v = rgb(c); if (!v) return null; const q = info(v); if (q.s > .3 && q.l > .12 && q.l < .92) { let k = hues.findIndex((h) => Math.min(Math.abs(h - q.h), 360 - Math.abs(h - q.h)) < 40); if (k < 0) { hues.push(q.h); k = hues.length - 1; } return k % 2 ? P.accent2 : P.accent; } if (q.l > .6) return dark ? P.fg : P.surface; if (q.l < .35) return dark ? P.surface : P.fg; return P.muted; };
+  S.layers.forEach((l) => {
+    if (l.bg) { l.color = P.bg; return; }
+    if (l.type === 'ptext' && l.color) { const n = role(l.color); if (n) l.color = n; return; }
+    if (l.color) { const n = role(l.color); if (n) l.color = n; }
+    if (l.gc) { const v = rgb(l.gc); if (v) { const a = hexRgb(P.accent); l.gc = 'rgba(' + a.join(',') + ',.55)'; } }
+  });
+  S.bg = dark ? 'd' : 'l'; render(); apply(); save();
+}
+{ const q = new URLSearchParams(location.search).get('pal'); if (q) { const a = q.split('-'); if (a.length === 6) applyPalette({ bg: '#' + a[0], surface: '#' + a[1], fg: '#' + a[2], muted: '#' + a[3], accent: '#' + a[4], accent2: '#' + a[5] }); } }
+$('#bPal').onclick = () => { try { const P = JSON.parse(localStorage.getItem('palette') || 'null'); if (!P) return alert('还没有配色。先去配色神器选一套，点“套用到编辑器”。'); applyPalette(P); } catch (e) { alert('读取配色失败'); } };
+
+
+
+// A small picture of the stage, for the Brief Builder. Styles are copied inline so the picture does not need this page's CSS.
+window.__sceneThumb = () => new Promise((res) => {
+  try {
+    const st = document.getElementById('stage'), cl = st.cloneNode(true);
+    const a = [st, ...st.querySelectorAll('*')], b = [cl, ...cl.querySelectorAll('*')];
+    a.forEach((el, i) => { const cs = getComputedStyle(el); let t = ''; for (const p of cs) t += p + ':' + cs.getPropertyValue(p) + ';'; b[i].setAttribute('style', t); });
+    cl.setAttribute('xmlns', 'http://www.w3.org/1999/xhtml'); cl.style.cssText += ';position:relative;inset:auto;width:1280px;height:720px;transform:none;';
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720"><foreignObject width="1280" height="720">' + new XMLSerializer().serializeToString(cl) + '</foreignObject></svg>';
+    const img = new Image();
+    img.onload = () => { const c = document.createElement('canvas'); c.width = 480; c.height = 270; c.getContext('2d').drawImage(img, 0, 0, 480, 270); try { res(c.toDataURL('image/jpeg', 0.62)); } catch (e) { res(''); } };
+    img.onerror = () => res('');
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  } catch (e) { res(''); }
+});
+</script>
+</body>
+</html>

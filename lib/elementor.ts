@@ -7,7 +7,7 @@ import { describeLinks, parseLinks } from "./navlinks";
 import { sectionMeta, variantOf } from "./sections-meta";
 import type { SitePage } from "./store";
 import { photoUrl } from "@/components/sections/shared";
-import type { El } from "@/components/sections/elements";
+import { formFields, type El } from "@/components/sections/elements";
 
 export type ElWidget = {
   id: string;
@@ -90,7 +90,7 @@ type ResolvedLook = {
   anim: string;
 };
 
-const motionMap: Record<string, string> = { fade: "fadeIn", rise: "fadeInUp", zoom: "zoomIn" };
+const motionMap: Record<string, string> = { fade: "fadeIn", rise: "fadeInUp", zoom: "zoomIn", slide: "fadeInLeft", blur: "fadeIn", stagger: "fadeInUp", slideRight: "fadeInRight", drop: "fadeInDown", pop: "bounceIn", flip: "flipInX", wipe: "fadeInLeft", tilt: "rotateInUpLeft" };
 
 function resolveSectionLook(p: Props, brief: Brief): ResolvedLook {
   const pal = resolvePalette(brief);
@@ -783,6 +783,11 @@ export function buildElementorTemplate(brief: Brief, page: SitePage): ElementorT
               break;
             case "map":
               w = widget("google_maps", { address: str(e.text) || "Kuala Lumpur", ...(e.h ? { height: { unit: "px", size: e.h } } : {}) });
+              break;
+            case "form":
+              // Elementor's Form widget is Pro only, so the fields go in as notes for a form plugin.
+              w = textW(`Form fields: ${formFields(e.fields).map((f) => f.label + (f.required ? "*" : "")).join(", ")}\nSend button: ${str(e.text) || "Send"}${str(e.sendTo) ? `\nSend to: ${str(e.sendTo)}` : ""}`, elLk);
+              w.settings._title = "Form: build with a form plugin (Elementor's Form widget needs Pro)";
               break;
             default:
               w = textW(e.text, elLk, align);

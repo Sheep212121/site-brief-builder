@@ -9,6 +9,21 @@ import { cx } from "@/components/ui";
 export const inputCls =
   "w-full rounded-lg border border-line bg-panel px-3 text-sm text-ink outline-none transition-[border-color,box-shadow] duration-150 focus:border-accent focus:ring-4 focus:ring-[color-mix(in_srgb,var(--accent)_14%,transparent)]";
 
+/** The round mark of a choice where only one can be picked. */
+export function RadioMark({ on }: { on: boolean }) {
+  return (
+    <span
+      aria-hidden
+      className={cx(
+        "mt-0.5 grid size-[18px] shrink-0 place-items-center rounded-full border bg-panel",
+        on ? "border-accent" : "border-[color-mix(in_srgb,var(--app-text)_35%,transparent)]",
+      )}
+    >
+      {on ? <span className="size-2.5 rounded-full bg-accent" /> : null}
+    </span>
+  );
+}
+
 export const sampleCls = "border-amber-400/80 bg-amber-50/60 dark:border-amber-500/60 dark:bg-amber-950/20";
 
 /** Text fields whose words can be highlighted or underlined in the preview (see rich() in shared). */

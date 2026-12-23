@@ -45,7 +45,7 @@ export const topicOf: Record<string, Topic[]> = {
 
 export const sectionMeta: Record<string, SectionMeta> = {
   Navbar: {
-    label: "Navigation bar",
+    label: "Menu bar",
     category: "top",
     purpose: "Top navigation with logo, page links and a call-to-action button",
     variants: [
@@ -68,6 +68,11 @@ export const sectionMeta: Record<string, SectionMeta> = {
       { value: "fullbleed", label: "Full image", describe: "full-width background photo with a dark overlay and white text on top", thumb: [[0, 0, 100, 100, "i"], [10, 30, 50, 14, "c"], [10, 50, 36, 8, "c"], [10, 64, 18, 10, "b"]] },
       { value: "spotlight", label: "Framed spotlight", describe: "framed full-width photograph with an overlapping rounded content card", thumb: [[4, 6, 92, 88, "i"], [10, 24, 48, 56, "c"], [16, 34, 34, 12, "h"], [16, 52, 30, 8, "t"], [16, 66, 18, 10, "b"]] },
       { value: "minimal", label: "Big text only", describe: "very large headline with no image, typography-led", thumb: [[8, 22, 76, 20, "h"], [8, 50, 50, 8, "t"], [8, 66, 18, 12, "b"]] },
+      { value: "giant-word", label: "Giant word on photo", describe: "full-width photo with the first word of the headline set enormous across it, a small line above and the full headline with buttons underneath", thumb: [[0, 0, 100, 100, "i"], [8, 34, 84, 26, "h"], [30, 68, 40, 6, "c"], [40, 80, 20, 9, "b"]] },
+      { value: "search-bar", label: "Photo + booking bar", describe: "rounded photo with the headline on it and a white booking or search bar (three fields and a button) overlapping its bottom edge", thumb: [[2, 4, 96, 72, "i"], [8, 18, 44, 14, "c"], [8, 38, 30, 7, "c"], [8, 66, 84, 22, "c"], [74, 70, 14, 14, "b"]] },
+      { value: "word-behind", label: "Word behind the land", describe: "moving: full-screen photo with the first word of the headline huge and standing behind the ground, it rises on load and sinks behind the hills as you scroll; best with a landscape, building or product photo", thumb: [[0, 0, 100, 100, "i"], [8, 18, 84, 30, "h"], [0, 46, 100, 54, "i"], [30, 70, 40, 7, "c"], [40, 82, 20, 9, "b"]] },
+      { value: "grow-photo", label: "Photo grows to full screen", describe: "moving: headline with a rounded photo under it; as you scroll the screen holds still and the photo opens out edge to edge, then the headline shows on the photo", thumb: [[20, 8, 60, 12, "h"], [30, 24, 40, 6, "t"], [42, 33, 16, 8, "b"], [6, 46, 88, 50, "i"]] },
+      { value: "slider", label: "Full-screen slider", describe: "moving: full-screen photos that change every few seconds with a big title each, a 01 / 03 counter, progress bars and arrows; one slide title per line in the image description", thumb: [[0, 0, 100, 100, "i"], [8, 40, 56, 18, "c"], [8, 62, 18, 9, "b"], [8, 84, 10, 6, "t"], [24, 86, 50, 2, "c"], [80, 82, 6, 9, "b"], [88, 82, 6, 9, "b"]] },
     ],
   },
   Logos: {
@@ -78,6 +83,9 @@ export const sectionMeta: Record<string, SectionMeta> = {
       { value: "row", label: "Row", describe: "one row of logos spread across the width", thumb: [[6, 44, 14, 12, "t"], [26, 44, 14, 12, "t"], [46, 44, 14, 12, "t"], [66, 44, 14, 12, "t"], [84, 44, 10, 12, "t"]] },
       { value: "grid", label: "Grid", describe: "logos in a bordered grid of tiles", thumb: [[6, 16, 20, 30, "c"], [29, 16, 20, 30, "c"], [52, 16, 20, 30, "c"], [75, 16, 20, 30, "c"], [6, 54, 20, 30, "c"], [29, 54, 20, 30, "c"], [52, 54, 20, 30, "c"], [75, 54, 20, 30, "c"]] },
       { value: "marquee", label: "Moving strip", describe: "one row of logos that slides slowly sideways in a loop, fading at both edges, pausing when hovered and standing still for visitors who reduce motion", thumb: [[2, 44, 14, 12, "t"], [20, 44, 14, 12, "t"], [38, 44, 14, 12, "t"], [56, 44, 14, 12, "t"], [74, 44, 14, 12, "t"], [92, 44, 6, 12, "t"]] },
+      { value: "cards", label: "Logo cards", describe: "each logo on its own card in a row of five", thumb: [[6, 30, 16, 40, "c"], [24, 30, 16, 40, "c"], [42, 30, 16, 40, "c"], [60, 30, 16, 40, "c"], [78, 30, 16, 40, "c"]] },
+      { value: "split", label: "Title + logos", describe: "a short line on the left, logos in a grid on the right", thumb: [[6, 36, 26, 18, "h"], [42, 20, 14, 12, "t"], [62, 20, 14, 12, "t"], [82, 20, 12, 12, "t"], [42, 60, 14, 12, "t"], [62, 60, 14, 12, "t"], [82, 60, 12, 12, "t"]] },
+      { value: "stacked", label: "Big and centred", describe: "a centred title with large logos spread underneath", thumb: [[30, 14, 40, 12, "h"], [8, 48, 18, 16, "t"], [30, 48, 18, 16, "t"], [52, 48, 18, 16, "t"], [74, 48, 18, 16, "t"]] },
     ],
   },
   Features: {
@@ -90,6 +98,12 @@ export const sectionMeta: Record<string, SectionMeta> = {
       { value: "list", label: "Heading + list", describe: "heading on the left, a vertical list of items with icons on the right", thumb: [[6, 14, 34, 14, "h"], [6, 34, 28, 6, "t"], [50, 12, 44, 14, "t"], [50, 38, 44, 14, "t"], [50, 64, 44, 14, "t"]] },
       { value: "bento", label: "Bento", describe: "asymmetric bento grid, one large image tile and four smaller tiles", thumb: [[6, 8, 56, 84, "i"], [66, 8, 28, 40, "c"], [66, 52, 28, 40, "c"]] },
       { value: "pinned", label: "Pinned title", describe: "title on the left stays in place on tablets and computers while large numbered cards on the right scroll past it; stacked normally on phones", thumb: [[6, 12, 36, 14, "h"], [6, 32, 28, 6, "t"], [50, 6, 44, 26, "c"], [50, 37, 44, 26, "c"], [50, 68, 44, 26, "c"]] },
+      { value: "icons-4", label: "Icons in 4 columns", describe: "a centred title and four columns of round icons with a title and text, no cards", thumb: [[30, 8, 40, 10, "h"], [10, 30, 12, 16, "i"], [34, 30, 12, 16, "i"], [58, 30, 12, 16, "i"], [82, 30, 12, 16, "i"], [6, 52, 20, 20, "t"], [30, 52, 20, 20, "t"], [54, 52, 20, 20, "t"], [78, 52, 18, 20, "t"]] },
+      { value: "zigzag", label: "Alternating rows", describe: "each item is a row with a photo and text, the photo swapping sides row by row", thumb: [[6, 6, 40, 36, "i"], [54, 14, 38, 10, "h"], [54, 28, 38, 8, "t"], [54, 52, 40, 10, "h"], [54, 66, 38, 8, "t"], [6, 52, 40, 40, "i"]] },
+      { value: "numbered", label: "Big numbers", describe: "three columns, each item with a large number, a line on top, a title and text", thumb: [[6, 10, 40, 10, "h"], [6, 32, 27, 4, "t"], [37, 32, 27, 4, "t"], [68, 32, 27, 4, "t"], [6, 42, 14, 14, "h"], [37, 42, 14, 14, "h"], [68, 42, 14, 14, "h"], [6, 64, 27, 20, "t"], [37, 64, 27, 20, "t"], [68, 64, 27, 20, "t"]] },
+      { value: "photo-cards", label: "Services with photos", describe: "one card per service with its own photo, the title written over the photo and a short description and Learn more link underneath", thumb: [[6, 14, 27, 40, "i"], [37, 14, 27, 40, "i"], [68, 14, 27, 40, "i"], [6, 58, 24, 8, "t"], [37, 58, 24, 8, "t"], [68, 58, 24, 8, "t"], [6, 72, 12, 6, "b"], [37, 72, 12, 6, "b"], [68, 72, 12, 6, "b"]] },
+      { value: "circles", label: "Round photos", describe: "a centred title and a row of round photos, each with a title and one line under it", thumb: [[30, 8, 40, 10, "h"], [8, 30, 18, 30, "i"], [31, 30, 18, 30, "i"], [54, 30, 18, 30, "i"], [77, 30, 18, 30, "i"], [8, 66, 18, 8, "t"], [31, 66, 18, 8, "t"], [54, 66, 18, 8, "t"], [77, 66, 18, 8, "t"]] },
+      { value: "stack-cards", label: "Stacking cards", describe: "moving: each service is a big card with a photo; as you scroll the next card slides up over the last one like a stack of paper", thumb: [[6, 8, 40, 10, "h"], [10, 26, 80, 66, "c"], [6, 32, 88, 64, "c"], [10, 50, 36, 12, "h"], [54, 40, 36, 52, "i"]] },
     ],
   },
   ImageText: {
@@ -100,6 +114,10 @@ export const sectionMeta: Record<string, SectionMeta> = {
       { value: "image-left", label: "Image left", describe: "image on the left, text on the right", thumb: [[6, 14, 42, 72, "i"], [56, 26, 36, 12, "h"], [56, 44, 38, 22, "t"]] },
       { value: "image-right", label: "Image right", describe: "text on the left, image on the right", thumb: [[6, 26, 36, 12, "h"], [6, 44, 38, 22, "t"], [52, 14, 42, 72, "i"]] },
       { value: "stacked", label: "Stacked", describe: "text on top, a wide panoramic image underneath", thumb: [[6, 8, 50, 12, "h"], [6, 24, 60, 10, "t"], [6, 42, 88, 50, "i"]] },
+      { value: "overlap", label: "Card over photo", describe: "a large photo with the text in a card that overlaps its right side", thumb: [[6, 10, 62, 80, "i"], [52, 26, 42, 48, "c"]] },
+      { value: "fullbleed", label: "Text on photo", describe: "the text sits on top of one big darkened photo", thumb: [[6, 8, 88, 84, "i"], [12, 50, 40, 12, "h"], [12, 68, 34, 10, "t"]] },
+      { value: "collage", label: "Text + 2 photos", describe: "text on the left, two staggered photos on the right", thumb: [[6, 28, 36, 12, "h"], [6, 46, 38, 22, "t"], [52, 8, 20, 64, "i"], [76, 24, 20, 64, "i"]] },
+      { value: "scrapbook", label: "Scrapbook photos", describe: "three tilted photos with white borders laid over each other like a scrapbook, with a strip of tape, and the text on the other side", thumb: [[4, 14, 30, 34, "i"], [28, 8, 22, 40, "i"], [14, 50, 26, 34, "i"], [58, 24, 36, 14, "h"], [58, 44, 34, 18, "t"], [58, 68, 16, 10, "b"]] },
     ],
   },
   Gallery: {
@@ -111,6 +129,9 @@ export const sectionMeta: Record<string, SectionMeta> = {
       { value: "masonry", label: "Masonry", describe: "masonry layout with photos of mixed heights", thumb: [[6, 8, 27, 52, "i"], [37, 8, 27, 30, "i"], [68, 8, 27, 42, "i"], [6, 64, 27, 28, "i"], [37, 42, 27, 50, "i"], [68, 54, 27, 38, "i"]] },
       { value: "carousel", label: "Carousel", describe: "horizontally scrolling row of tall photos", thumb: [[6, 12, 30, 76, "i"], [40, 12, 30, 76, "i"], [74, 12, 26, 76, "i"]] },
       { value: "sideways", label: "Sideways scroll", describe: "on tablets and computers the section holds still and the row of tall photos slides left as the visitor scrolls down, then the page carries on; a swipeable row on phones and for visitors who reduce motion", thumb: [[6, 8, 40, 10, "h"], [2, 26, 26, 66, "i"], [32, 26, 26, 66, "i"], [62, 26, 26, 66, "i"], [92, 26, 6, 66, "i"]] },
+      { value: "featured", label: "One big + small", describe: "one large photo with four smaller photos beside it", thumb: [[6, 8, 44, 84, "i"], [54, 8, 19, 40, "i"], [76, 8, 19, 40, "i"], [54, 52, 19, 40, "i"], [76, 52, 19, 40, "i"]] },
+      { value: "strip", label: "Edge to edge strip", describe: "tall photos side by side that run the full width of the screen", thumb: [[0, 20, 24, 64, "i"], [25, 20, 24, 64, "i"], [50, 20, 24, 64, "i"], [75, 20, 25, 64, "i"]] },
+      { value: "tall-panels", label: "Tall photo panels", describe: "four or five tall portrait photos side by side, each with a number and caption at the bottom; they scroll sideways on phones", thumb: [[4, 10, 21, 80, "i"], [28, 10, 21, 80, "i"], [52, 10, 21, 80, "i"], [76, 10, 21, 80, "i"]] },
     ],
   },
   Stats: {
@@ -120,6 +141,10 @@ export const sectionMeta: Record<string, SectionMeta> = {
     variants: [
       { value: "row", label: "Row", describe: "numbers in one row separated by thin lines", thumb: [[6, 36, 18, 18, "h"], [30, 36, 18, 18, "h"], [54, 36, 18, 18, "h"], [78, 36, 18, 18, "h"]] },
       { value: "cards", label: "Cards", describe: "each number in its own card", thumb: [[6, 26, 20, 48, "c"], [29, 26, 20, 48, "c"], [52, 26, 20, 48, "c"], [75, 26, 20, 48, "c"]] },
+      { value: "split", label: "Title + 2x2", describe: "title on the left, the numbers in a two by two grid on the right", thumb: [[6, 30, 34, 14, "h"], [50, 14, 20, 24, "h"], [74, 14, 20, 24, "h"], [50, 56, 20, 24, "h"], [74, 56, 20, 24, "h"]] },
+      { value: "band", label: "Colour band", describe: "the numbers in a row on a block of the brand colour", thumb: [[6, 14, 88, 72, "c"], [12, 40, 16, 20, "h"], [34, 40, 16, 20, "h"], [56, 40, 16, 20, "h"], [78, 40, 12, 20, "h"]] },
+      { value: "image", label: "Photo + numbers", describe: "a photo on one side, the title and numbers in a grid on the other", thumb: [[6, 10, 42, 80, "i"], [56, 14, 34, 10, "h"], [56, 38, 16, 20, "h"], [76, 38, 16, 20, "h"], [56, 64, 16, 20, "h"], [76, 64, 16, 20, "h"]] },
+      { value: "big", label: "Huge numbers", describe: "one number per row, very large, with its label on the right", thumb: [[6, 10, 40, 22, "h"], [60, 18, 34, 8, "t"], [6, 40, 40, 22, "h"], [60, 48, 34, 8, "t"], [6, 70, 40, 22, "h"], [60, 78, 34, 8, "t"]] },
     ],
   },
   Testimonials: {
@@ -130,6 +155,9 @@ export const sectionMeta: Record<string, SectionMeta> = {
       { value: "cards", label: "3 cards", describe: "three quote cards side by side with name, role and photo", thumb: [[6, 20, 27, 62, "c"], [37, 20, 27, 62, "c"], [68, 20, 27, 62, "c"]] },
       { value: "single", label: "One big quote", describe: "one large featured quote with star rating", thumb: [[20, 18, 60, 30, "h"], [38, 58, 24, 8, "t"], [44, 72, 12, 12, "i"]] },
       { value: "carousel", label: "Carousel", describe: "horizontally scrolling quote cards", thumb: [[6, 20, 40, 62, "c"], [50, 20, 40, 62, "c"], [94, 20, 6, 62, "c"]] },
+      { value: "masonry", label: "Wall of reviews", describe: "review cards of mixed heights in three columns, each with stars", thumb: [[6, 8, 27, 46, "c"], [37, 8, 27, 30, "c"], [68, 8, 27, 40, "c"], [6, 58, 27, 34, "c"], [37, 42, 27, 50, "c"], [68, 52, 27, 40, "c"]] },
+      { value: "split", label: "Title + quotes", describe: "the title and star rating on the left, quotes listed on the right", thumb: [[6, 14, 30, 12, "h"], [6, 32, 22, 6, "t"], [46, 10, 48, 22, "t"], [46, 40, 48, 22, "t"], [46, 70, 48, 22, "t"]] },
+      { value: "photo", label: "Big photo + quote", describe: "a large photo of the customer next to one big quote", thumb: [[6, 8, 38, 84, "i"], [52, 20, 8, 8, "t"], [52, 34, 42, 26, "h"], [52, 68, 22, 8, "t"]] },
     ],
   },
   Pricing: {
@@ -139,6 +167,10 @@ export const sectionMeta: Record<string, SectionMeta> = {
     variants: [
       { value: "cards", label: "Cards", describe: "plan cards side by side, the recommended plan highlighted", thumb: [[6, 14, 27, 76, "c"], [37, 8, 27, 84, "b"], [68, 14, 27, 76, "c"]] },
       { value: "table", label: "Rows", describe: "plans as horizontal rows: name and price, features, button", thumb: [[6, 16, 88, 18, "c"], [6, 40, 88, 18, "c"], [6, 64, 88, 18, "c"]] },
+      { value: "split", label: "Title + plan rows", describe: "title on the left, each plan as a wide row with price, features and button on the right", thumb: [[6, 26, 30, 14, "h"], [44, 10, 50, 24, "c"], [44, 38, 50, 24, "c"], [44, 66, 50, 24, "c"]] },
+      { value: "columns", label: "Open columns", describe: "plans side by side divided by thin lines, no cards", thumb: [[6, 10, 30, 10, "h"], [6, 30, 27, 62, "t"], [36, 30, 1, 62, "t"], [39, 30, 27, 62, "t"], [68, 30, 1, 62, "t"], [71, 30, 24, 62, "t"]] },
+      { value: "spotlight", label: "Middle plan stands out", describe: "three plans, the recommended one larger and in the brand colour", thumb: [[30, 6, 40, 10, "h"], [6, 30, 27, 56, "c"], [37, 22, 27, 72, "b"], [68, 30, 27, 56, "c"]] },
+      { value: "toggle", label: "Monthly / yearly switch", describe: "a monthly and yearly switch above centred plan cards", thumb: [[30, 6, 40, 10, "h"], [36, 22, 28, 8, "b"], [6, 38, 27, 54, "c"], [37, 38, 27, 54, "c"], [68, 38, 27, 54, "c"]] },
     ],
   },
   Team: {
@@ -148,6 +180,10 @@ export const sectionMeta: Record<string, SectionMeta> = {
     variants: [
       { value: "grid", label: "Photo grid", describe: "grid of portrait photos with name and role underneath", thumb: [[6, 14, 20, 56, "i"], [29, 14, 20, 56, "i"], [52, 14, 20, 56, "i"], [75, 14, 20, 56, "i"]] },
       { value: "list", label: "Compact list", describe: "two-column list with round avatars", thumb: [[6, 18, 12, 20, "i"], [22, 22, 24, 10, "t"], [54, 18, 12, 20, "i"], [70, 22, 24, 10, "t"], [6, 56, 12, 20, "i"], [22, 60, 24, 10, "t"]] },
+      { value: "cards", label: "Photo cards", describe: "each person on a card with a square photo, name and role", thumb: [[6, 14, 20, 72, "c"], [29, 14, 20, 72, "c"], [52, 14, 20, 72, "c"], [75, 14, 20, 72, "c"], [8, 16, 16, 40, "i"], [31, 16, 16, 40, "i"], [54, 16, 16, 40, "i"], [77, 16, 16, 40, "i"]] },
+      { value: "round", label: "Round photos", describe: "centred round photos with the name and role under each", thumb: [[30, 6, 40, 10, "h"], [10, 28, 16, 30, "i"], [34, 28, 16, 30, "i"], [58, 28, 16, 30, "i"], [82, 28, 14, 30, "i"], [8, 66, 20, 8, "t"], [32, 66, 20, 8, "t"], [56, 66, 20, 8, "t"], [80, 66, 16, 8, "t"]] },
+      { value: "split", label: "Title + 2 columns", describe: "title on the left, team photos in two columns on the right", thumb: [[6, 20, 30, 14, "h"], [46, 8, 22, 52, "i"], [72, 8, 22, 52, "i"], [46, 64, 18, 8, "t"], [72, 64, 18, 8, "t"]] },
+      { value: "featured", label: "Leader + team", describe: "one large card for the founder or leader, the rest smaller beside it", thumb: [[6, 8, 44, 84, "c"], [10, 12, 36, 50, "i"], [56, 8, 18, 38, "i"], [78, 8, 18, 38, "i"], [56, 54, 18, 38, "i"], [78, 54, 18, 38, "i"]] },
     ],
   },
   Faq: {
@@ -158,6 +194,9 @@ export const sectionMeta: Record<string, SectionMeta> = {
       { value: "accordion", label: "Accordion", describe: "centred accordion, click a question to open the answer", thumb: [[24, 8, 52, 12, "h"], [20, 30, 60, 12, "c"], [20, 48, 60, 12, "c"], [20, 66, 60, 12, "c"]] },
       { value: "side", label: "Heading left", describe: "heading on the left, accordion on the right", thumb: [[6, 14, 28, 14, "h"], [42, 14, 52, 14, "c"], [42, 34, 52, 14, "c"], [42, 54, 52, 14, "c"]] },
       { value: "two-column", label: "Open 2 columns", describe: "all questions and answers visible in two columns", thumb: [[6, 8, 40, 10, "h"], [6, 30, 40, 24, "t"], [54, 30, 40, 24, "t"], [6, 62, 40, 24, "t"], [54, 62, 40, 24, "t"]] },
+      { value: "cards", label: "Question cards", describe: "every question and answer shown on its own card, two columns", thumb: [[6, 8, 40, 10, "h"], [6, 26, 42, 30, "c"], [52, 26, 42, 30, "c"], [6, 60, 42, 30, "c"], [52, 60, 42, 30, "c"]] },
+      { value: "centered", label: "Centred boxes", describe: "centred title, questions in rounded boxes that open, and a box for more questions", thumb: [[30, 6, 40, 10, "h"], [20, 22, 60, 12, "c"], [20, 38, 60, 12, "c"], [20, 54, 60, 12, "c"], [30, 74, 40, 16, "c"]] },
+      { value: "numbered", label: "Numbered rows", describe: "rows with a number, the question and its answer side by side", thumb: [[6, 10, 8, 8, "h"], [18, 10, 26, 8, "t"], [50, 10, 44, 12, "t"], [6, 38, 8, 8, "h"], [18, 38, 26, 8, "t"], [50, 38, 44, 12, "t"], [6, 66, 8, 8, "h"], [18, 66, 26, 8, "t"], [50, 66, 44, 12, "t"]] },
     ],
   },
   Cta: {
@@ -168,6 +207,10 @@ export const sectionMeta: Record<string, SectionMeta> = {
       { value: "band", label: "Full band", describe: "full-width band with headline and buttons", thumb: [[20, 24, 60, 16, "h"], [30, 46, 40, 8, "t"], [38, 62, 24, 12, "b"]] },
       { value: "boxed", label: "Boxed", describe: "a coloured rounded box inside the page width", thumb: [[8, 14, 84, 72, "b"], [22, 34, 56, 14, "c"], [36, 56, 28, 10, "c"]] },
       { value: "split", label: "With image", describe: "headline and buttons on the left, photo on the right", thumb: [[6, 28, 40, 14, "h"], [6, 48, 30, 8, "t"], [6, 62, 18, 12, "b"], [54, 14, 40, 72, "i"]] },
+      { value: "photo", label: "On a photo", describe: "the message and buttons centred on a darkened photo", thumb: [[6, 10, 88, 80, "i"], [28, 36, 44, 12, "h"], [36, 58, 28, 10, "b"]] },
+      { value: "inline", label: "One line", describe: "the message on the left and buttons on the right, between two thin lines", thumb: [[6, 38, 50, 14, "h"], [6, 56, 36, 6, "t"], [68, 40, 26, 14, "b"]] },
+      { value: "image-top", label: "Photo above", describe: "a wide photo with the message and buttons centred underneath", thumb: [[6, 6, 88, 46, "i"], [26, 60, 48, 12, "h"], [38, 80, 24, 10, "b"]] },
+      { value: "club", label: "Join the club", describe: "a rounded accent-colour panel with the headline, a one-line email sign-up field with the button inside it, and a photo filling the right side", thumb: [[4, 12, 92, 76, "c"], [10, 24, 40, 14, "h"], [10, 44, 36, 7, "t"], [10, 58, 40, 12, "b"], [62, 12, 34, 76, "i"]] },
     ],
   },
   Contact: {
@@ -178,6 +221,9 @@ export const sectionMeta: Record<string, SectionMeta> = {
       { value: "details-form", label: "Details + form", describe: "contact details on the left, enquiry form on the right", thumb: [[6, 20, 28, 8, "t"], [6, 34, 28, 8, "t"], [6, 48, 28, 8, "t"], [44, 12, 50, 76, "c"]] },
       { value: "form-only", label: "Form only", describe: "just the enquiry form", thumb: [[6, 10, 40, 10, "h"], [6, 28, 60, 62, "c"]] },
       { value: "details-map", label: "Details + map", describe: "contact details on the left, embedded map on the right", thumb: [[6, 20, 28, 8, "t"], [6, 34, 28, 8, "t"], [6, 48, 28, 8, "t"], [44, 12, 50, 76, "i"]] },
+      { value: "cards", label: "Contact cards", describe: "address, phone, email and hours each on a card with an icon", thumb: [[6, 10, 40, 10, "h"], [6, 32, 20, 50, "c"], [29, 32, 20, 50, "c"], [52, 32, 20, 50, "c"], [75, 32, 20, 50, "c"]] },
+      { value: "centered", label: "Centred and simple", describe: "centred title, the contact details in one line and one button", thumb: [[26, 16, 48, 12, "h"], [14, 46, 72, 8, "t"], [40, 66, 20, 12, "b"]] },
+      { value: "form-map", label: "Form + map", describe: "the contact form on the left and a map on the right", thumb: [[6, 10, 30, 10, "h"], [6, 28, 42, 64, "c"], [52, 28, 42, 64, "i"]] },
     ],
   },
   Footer: {
@@ -188,6 +234,9 @@ export const sectionMeta: Record<string, SectionMeta> = {
       { value: "columns", label: "Link columns", describe: "brand name plus three columns of links, copyright underneath", thumb: [[6, 20, 24, 12, "h"], [44, 20, 14, 30, "t"], [62, 20, 14, 30, "t"], [80, 20, 14, 30, "t"], [6, 74, 88, 6, "t"]] },
       { value: "simple", label: "One line", describe: "a single row with brand name, links and copyright", thumb: [[6, 44, 18, 12, "h"], [36, 46, 28, 8, "t"], [76, 46, 18, 8, "t"]] },
       { value: "big", label: "Big brand name", describe: "oversized brand name, then link columns", thumb: [[6, 12, 70, 28, "h"], [44, 50, 14, 22, "t"], [62, 50, 14, 22, "t"], [80, 50, 14, 22, "t"]] },
+      { value: "centered", label: "Centred", describe: "logo, links and copyright centred in one column", thumb: [[38, 20, 24, 14, "h"], [20, 46, 60, 8, "t"], [34, 70, 32, 6, "t"]] },
+      { value: "newsletter", label: "With sign-up", describe: "logo and an email sign-up box on the left, link columns on the right", thumb: [[6, 14, 18, 10, "h"], [6, 32, 30, 6, "t"], [6, 44, 26, 10, "c"], [34, 44, 10, 10, "b"], [56, 14, 16, 40, "t"], [78, 14, 16, 40, "t"], [6, 80, 88, 4, "t"]] },
+      { value: "two-row", label: "Two rows", describe: "logo and links on top, copyright and legal links on a second row", thumb: [[6, 26, 18, 12, "h"], [48, 28, 46, 8, "t"], [6, 62, 88, 2, "t"], [6, 72, 30, 6, "t"], [72, 72, 22, 6, "t"]] },
     ],
   },
   Values: {
@@ -197,6 +246,10 @@ export const sectionMeta: Record<string, SectionMeta> = {
     variants: [
       { value: "cards", label: "Cards", describe: "three cards side by side, each with an icon, a short title and one sentence", thumb: [[6, 10, 40, 10, "h"], [6, 30, 27, 60, "c"], [37, 30, 27, 60, "c"], [68, 30, 27, 60, "c"]] },
       { value: "numbered", label: "Numbered", describe: "a two-column list with large numbers 01, 02, 03 and a thin line above each value, no cards", thumb: [[6, 8, 40, 10, "h"], [6, 30, 8, 12, "h"], [18, 32, 28, 16, "t"], [54, 30, 8, 12, "h"], [66, 32, 28, 16, "t"], [6, 62, 8, 12, "h"], [18, 64, 28, 16, "t"]] },
+      { value: "list", label: "Rows", describe: "each value as a row with the title on the left and text on the right", thumb: [[6, 8, 40, 10, "h"], [6, 30, 24, 8, "h"], [40, 30, 54, 10, "t"], [6, 54, 24, 8, "h"], [40, 54, 54, 10, "t"], [6, 78, 24, 8, "h"], [40, 78, 54, 10, "t"]] },
+      { value: "split", label: "Title + list", describe: "title on the left, the values listed with icons on the right", thumb: [[6, 20, 32, 14, "h"], [48, 14, 6, 8, "i"], [58, 14, 36, 14, "t"], [48, 42, 6, 8, "i"], [58, 42, 36, 14, "t"], [48, 70, 6, 8, "i"], [58, 70, 36, 14, "t"]] },
+      { value: "centered", label: "Centred icons", describe: "centred round icons with the title and text under each, no cards", thumb: [[30, 6, 40, 10, "h"], [14, 28, 14, 20, "i"], [44, 28, 14, 20, "i"], [74, 28, 14, 20, "i"], [6, 56, 30, 22, "t"], [36, 56, 30, 22, "t"], [66, 56, 28, 22, "t"]] },
+      { value: "bento", label: "One big + cards", describe: "the first value on a big block in the brand colour, the rest on cards", thumb: [[6, 8, 58, 84, "b"], [68, 8, 26, 40, "c"], [68, 52, 26, 40, "c"]] },
     ],
   },
   Milestones: {
@@ -206,6 +259,10 @@ export const sectionMeta: Record<string, SectionMeta> = {
     variants: [
       { value: "timeline", label: "Timeline", describe: "a vertical timeline line with a dot per milestone, the year on the left and the title and text on the right", thumb: [[6, 6, 40, 10, "h"], [8, 24, 1, 70, "t"], [14, 26, 12, 10, "h"], [32, 26, 50, 10, "t"], [14, 48, 12, 10, "h"], [32, 48, 50, 10, "t"], [14, 70, 12, 10, "h"], [32, 70, 50, 10, "t"]] },
       { value: "row", label: "Row", describe: "milestones in one row of four columns, each with a dot on a shared line, the year large, then title and text", thumb: [[6, 10, 40, 10, "h"], [6, 36, 88, 2, "t"], [6, 44, 14, 10, "h"], [29, 44, 14, 10, "h"], [52, 44, 14, 10, "h"], [75, 44, 14, 10, "h"], [6, 60, 18, 16, "t"], [29, 60, 18, 16, "t"], [52, 60, 18, 16, "t"], [75, 60, 18, 16, "t"]] },
+      { value: "cards", label: "Year cards", describe: "each milestone on a card with the year in a coloured tag", thumb: [[6, 10, 40, 10, "h"], [6, 32, 27, 56, "c"], [37, 32, 27, 56, "c"], [68, 32, 27, 56, "c"]] },
+      { value: "alternating", label: "Centre line", describe: "a line down the middle with milestones on alternate sides", thumb: [[49, 6, 2, 88, "t"], [8, 10, 36, 18, "c"], [56, 38, 36, 18, "c"], [8, 66, 36, 18, "c"]] },
+      { value: "split", label: "Title + list", describe: "title on the left, a list of years and events on the right", thumb: [[6, 20, 32, 14, "h"], [46, 12, 10, 8, "h"], [60, 12, 34, 12, "t"], [46, 42, 10, 8, "h"], [60, 42, 34, 12, "t"], [46, 72, 10, 8, "h"], [60, 72, 34, 12, "t"]] },
+      { value: "big", label: "Big years", describe: "one row per milestone with the year very large", thumb: [[6, 10, 36, 22, "h"], [52, 16, 42, 12, "t"], [6, 40, 36, 22, "h"], [52, 46, 42, 12, "t"], [6, 70, 36, 22, "h"], [52, 76, 42, 12, "t"]] },
     ],
   },
   Process: {
@@ -215,6 +272,11 @@ export const sectionMeta: Record<string, SectionMeta> = {
     variants: [
       { value: "steps", label: "Steps in a row", describe: "four numbered steps side by side, joined by a dashed line through the number circles", thumb: [[6, 10, 40, 10, "h"], [6, 38, 88, 1, "t"], [6, 32, 10, 14, "b"], [29, 32, 10, 14, "b"], [52, 32, 10, 14, "b"], [75, 32, 10, 14, "b"], [6, 56, 18, 22, "t"], [29, 56, 18, 22, "t"], [52, 56, 18, 22, "t"], [75, 56, 18, 22, "t"]] },
       { value: "split", label: "Heading left", describe: "heading on the left, numbered steps stacked on the right", thumb: [[6, 14, 34, 14, "h"], [6, 34, 28, 6, "t"], [50, 12, 8, 12, "b"], [62, 12, 32, 14, "t"], [50, 38, 8, 12, "b"], [62, 38, 32, 14, "t"], [50, 64, 8, 12, "b"], [62, 64, 32, 14, "t"]] },
+      { value: "cards", label: "Number cards", describe: "each step on a card with a large number", thumb: [[6, 10, 40, 10, "h"], [6, 30, 20, 60, "c"], [29, 30, 20, 60, "c"], [52, 30, 20, 60, "c"], [75, 30, 20, 60, "c"]] },
+      { value: "timeline", label: "Line down", describe: "steps down a vertical line, each with a numbered circle", thumb: [[6, 8, 40, 10, "h"], [10, 26, 2, 66, "t"], [6, 26, 10, 10, "b"], [20, 28, 50, 10, "t"], [6, 50, 10, 10, "b"], [20, 52, 50, 10, "t"], [6, 74, 10, 10, "b"], [20, 76, 50, 10, "t"]] },
+      { value: "centered", label: "Circles with arrows", describe: "numbered circles in a row joined by arrows, text centred under each", thumb: [[30, 6, 40, 10, "h"], [12, 30, 12, 18, "b"], [44, 30, 12, 18, "b"], [76, 30, 12, 18, "b"], [28, 36, 10, 4, "t"], [60, 36, 10, 4, "t"], [6, 58, 24, 18, "t"], [38, 58, 24, 18, "t"], [70, 58, 24, 18, "t"]] },
+      { value: "image", label: "Photo + steps", describe: "a photo on the left and the numbered steps on the right", thumb: [[6, 8, 40, 84, "i"], [54, 10, 34, 10, "h"], [54, 30, 8, 10, "b"], [66, 30, 28, 10, "t"], [54, 52, 8, 10, "b"], [66, 52, 28, 10, "t"], [54, 74, 8, 10, "b"], [66, 74, 28, 10, "t"]] },
+      { value: "journey", label: "Journey path", describe: "steps spread across the page joined by a dashed winding path, each step a round icon with a step number, title and short text", thumb: [[6, 30, 88, 4, "t"], [8, 22, 12, 20, "c"], [32, 22, 12, 20, "c"], [56, 22, 12, 20, "c"], [80, 22, 12, 20, "c"], [4, 52, 20, 8, "t"], [28, 52, 20, 8, "t"], [52, 52, 20, 8, "t"], [76, 52, 20, 8, "t"]] },
     ],
   },
   Portfolio: {
@@ -224,6 +286,10 @@ export const sectionMeta: Record<string, SectionMeta> = {
     variants: [
       { value: "grid", label: "2 columns", describe: "two-column grid of large project images, each with title, type of work and an arrow", thumb: [[6, 8, 42, 36, "i"], [52, 8, 42, 36, "i"], [6, 48, 20, 6, "t"], [52, 48, 20, 6, "t"], [6, 60, 42, 32, "i"], [52, 60, 42, 32, "i"]] },
       { value: "featured", label: "One large", describe: "one tall featured project on the left, two smaller projects stacked on the right", thumb: [[6, 8, 42, 84, "i"], [52, 8, 42, 36, "i"], [52, 52, 42, 36, "i"]] },
+      { value: "grid-3", label: "3 columns", describe: "three columns of square project photos with titles", thumb: [[6, 8, 27, 52, "i"], [37, 8, 27, 52, "i"], [68, 8, 27, 52, "i"], [6, 66, 20, 8, "t"], [37, 66, 20, 8, "t"], [68, 66, 20, 8, "t"]] },
+      { value: "masonry", label: "Masonry", describe: "project photos of mixed heights in three columns", thumb: [[6, 8, 27, 52, "i"], [37, 8, 27, 30, "i"], [68, 8, 27, 42, "i"], [6, 64, 27, 28, "i"], [37, 42, 27, 50, "i"], [68, 54, 27, 38, "i"]] },
+      { value: "list", label: "Project list", describe: "rows with a large project name, its category and a small photo", thumb: [[6, 12, 50, 12, "h"], [74, 8, 20, 22, "i"], [6, 44, 50, 12, "h"], [74, 40, 20, 22, "i"], [6, 76, 50, 12, "h"], [74, 72, 20, 22, "i"]] },
+      { value: "overlay", label: "Titles on photos", describe: "large photos with the project name written over them", thumb: [[6, 8, 42, 84, "i"], [52, 8, 42, 84, "i"], [10, 72, 26, 10, "h"], [56, 72, 26, 10, "h"]] },
     ],
   },
   CaseStudy: {
@@ -233,6 +299,10 @@ export const sectionMeta: Record<string, SectionMeta> = {
     variants: [
       { value: "split", label: "Image left", describe: "tall image on the left; client name, title, challenge, solution, result and a big result number on the right", thumb: [[6, 8, 42, 84, "i"], [56, 12, 20, 6, "t"], [56, 24, 36, 12, "h"], [56, 42, 36, 10, "t"], [56, 56, 36, 10, "t"], [56, 74, 20, 14, "h"]] },
       { value: "stacked", label: "Wide image", describe: "title on top, a wide panoramic image, then challenge, solution, result and the big number in four columns", thumb: [[6, 6, 44, 10, "h"], [6, 22, 88, 42, "i"], [6, 72, 18, 18, "t"], [29, 72, 18, 18, "t"], [52, 72, 18, 18, "t"], [75, 72, 18, 18, "h"]] },
+      { value: "image-right", label: "Photo right", describe: "the story on the left and a tall photo on the right", thumb: [[6, 14, 36, 12, "h"], [6, 34, 38, 40, "t"], [52, 8, 42, 84, "i"]] },
+      { value: "cards", label: "Story cards", describe: "challenge, solution and result on cards, with the result number on a coloured card", thumb: [[6, 10, 40, 10, "h"], [6, 32, 20, 56, "c"], [29, 32, 20, 56, "c"], [52, 32, 20, 56, "c"], [75, 32, 20, 56, "b"]] },
+      { value: "number", label: "Big result first", describe: "the result number very large on the left, the story on the right", thumb: [[6, 20, 38, 30, "h"], [6, 56, 26, 6, "t"], [54, 14, 40, 12, "h"], [54, 34, 40, 50, "t"]] },
+      { value: "overlay", label: "Wide photo", describe: "a wide photo with the title and result over it, the story in three columns below", thumb: [[6, 6, 88, 56, "i"], [10, 44, 40, 10, "h"], [72, 44, 18, 12, "h"], [6, 70, 27, 20, "t"], [37, 70, 27, 20, "t"], [68, 70, 27, 20, "t"]] },
     ],
   },
   Insights: {
@@ -242,6 +312,10 @@ export const sectionMeta: Record<string, SectionMeta> = {
     variants: [
       { value: "cards", label: "3 cards", describe: "three article cards with an image, category and date, and the article title", thumb: [[6, 8, 40, 10, "h"], [6, 26, 27, 36, "i"], [37, 26, 27, 36, "i"], [68, 26, 27, 36, "i"], [6, 68, 24, 12, "t"], [37, 68, 24, 12, "t"], [68, 68, 24, 12, "t"]] },
       { value: "list", label: "List", describe: "a plain list of articles: date, title, category and an arrow on each row, separated by thin lines", thumb: [[6, 8, 40, 10, "h"], [6, 28, 12, 8, "t"], [22, 28, 50, 8, "h"], [6, 48, 12, 8, "t"], [22, 48, 50, 8, "h"], [6, 68, 12, 8, "t"], [22, 68, 50, 8, "h"]] },
+      { value: "featured", label: "One big + list", describe: "one large article on the left, a list of smaller ones on the right", thumb: [[6, 8, 50, 56, "i"], [6, 70, 44, 12, "h"], [62, 8, 12, 18, "i"], [78, 10, 16, 10, "t"], [62, 36, 12, 18, "i"], [78, 38, 16, 10, "t"], [62, 64, 12, 18, "i"], [78, 66, 16, 10, "t"]] },
+      { value: "grid-2", label: "2 columns", describe: "two columns of larger article cards with wide photos", thumb: [[6, 8, 42, 50, "i"], [52, 8, 42, 50, "i"], [6, 64, 36, 12, "h"], [52, 64, 36, 12, "h"]] },
+      { value: "minimal", label: "Text only", describe: "article titles without photos, each under a bold line", thumb: [[6, 10, 40, 10, "h"], [6, 32, 27, 2, "t"], [37, 32, 27, 2, "t"], [68, 32, 27, 2, "t"], [6, 40, 27, 26, "t"], [37, 40, 27, 26, "t"], [68, 40, 27, 26, "t"]] },
+      { value: "overlay", label: "Titles on photos", describe: "tall article photos with the title written over each", thumb: [[6, 8, 27, 84, "i"], [37, 8, 27, 84, "i"], [68, 8, 27, 84, "i"], [9, 70, 20, 12, "h"], [40, 70, 20, 12, "h"], [71, 70, 20, 12, "h"]] },
     ],
   },
   Locations: {
@@ -251,6 +325,10 @@ export const sectionMeta: Record<string, SectionMeta> = {
     variants: [
       { value: "cards", label: "Cards", describe: "a card per location with a photo, name, address and opening hours", thumb: [[6, 8, 40, 10, "h"], [6, 26, 27, 66, "c"], [37, 26, 27, 66, "c"], [68, 26, 27, 66, "c"]] },
       { value: "map", label: "List + map", describe: "a list of locations on the left and one map with a pin for each on the right", thumb: [[6, 14, 30, 10, "t"], [6, 34, 30, 10, "t"], [6, 54, 30, 10, "t"], [44, 10, 50, 80, "i"]] },
+      { value: "list", label: "Rows", describe: "each place as a row with name, address, hours and a directions link", thumb: [[6, 10, 40, 10, "h"], [6, 32, 20, 8, "h"], [32, 32, 30, 8, "t"], [68, 32, 26, 8, "t"], [6, 56, 20, 8, "h"], [32, 56, 30, 8, "t"], [68, 56, 26, 8, "t"], [6, 80, 20, 8, "h"], [32, 80, 30, 8, "t"], [68, 80, 26, 8, "t"]] },
+      { value: "wide", label: "Wide cards", describe: "two columns of wide cards with the photo on the left of each", thumb: [[6, 14, 42, 34, "c"], [52, 14, 42, 34, "c"], [6, 54, 42, 34, "c"], [52, 54, 42, 34, "c"], [6, 14, 16, 34, "i"], [52, 14, 16, 34, "i"], [6, 54, 16, 34, "i"], [52, 54, 16, 34, "i"]] },
+      { value: "photo", label: "Photo + list", describe: "one photo on the left, the list of places on the right", thumb: [[6, 8, 42, 84, "i"], [56, 10, 34, 10, "h"], [56, 30, 38, 14, "t"], [56, 52, 38, 14, "t"], [56, 74, 38, 14, "t"]] },
+      { value: "compact", label: "Small cards", describe: "four small cards with the name, address and hours, no photos", thumb: [[6, 10, 40, 10, "h"], [6, 32, 20, 50, "c"], [29, 32, 20, 50, "c"], [52, 32, 20, 50, "c"], [75, 32, 20, 50, "c"]] },
     ],
   },
   Products: {
@@ -260,6 +338,11 @@ export const sectionMeta: Record<string, SectionMeta> = {
     variants: [
       { value: "grid", label: "4 columns", describe: "four-column grid of square product photos with name, short note and price", thumb: [[6, 8, 40, 10, "h"], [6, 26, 20, 40, "i"], [29, 26, 20, 40, "i"], [52, 26, 20, 40, "i"], [75, 26, 20, 40, "i"], [6, 72, 16, 8, "t"], [29, 72, 16, 8, "t"], [52, 72, 16, 8, "t"], [75, 72, 16, 8, "t"]] },
       { value: "featured", label: "One featured", describe: "one large featured product card with a buy button on the left, four smaller products on the right", thumb: [[6, 8, 42, 84, "c"], [52, 8, 20, 40, "i"], [75, 8, 20, 40, "i"], [52, 52, 20, 40, "i"], [75, 52, 20, 40, "i"]] },
+      { value: "grid-3", label: "3 columns", describe: "three columns of tall product photos with name and price", thumb: [[6, 8, 27, 62, "i"], [37, 8, 27, 62, "i"], [68, 8, 27, 62, "i"], [6, 76, 20, 8, "t"], [37, 76, 20, 8, "t"], [68, 76, 20, 8, "t"]] },
+      { value: "list", label: "List with prices", describe: "rows with a small photo, the product name, price and an add button", thumb: [[6, 10, 12, 20, "i"], [22, 14, 40, 8, "t"], [80, 14, 14, 10, "b"], [6, 40, 12, 20, "i"], [22, 44, 40, 8, "t"], [80, 44, 14, 10, "b"], [6, 70, 12, 20, "i"], [22, 74, 40, 8, "t"], [80, 74, 14, 10, "b"]] },
+      { value: "carousel", label: "Carousel", describe: "a row of products to swipe or scroll sideways", thumb: [[6, 12, 26, 62, "i"], [36, 12, 26, 62, "i"], [66, 12, 26, 62, "i"], [96, 12, 4, 62, "i"], [6, 80, 20, 8, "t"], [36, 80, 20, 8, "t"], [66, 80, 20, 8, "t"]] },
+      { value: "cards", label: "Shop cards", describe: "each product on a card with photo, name, price and an add to cart button", thumb: [[6, 10, 20, 80, "c"], [29, 10, 20, 80, "c"], [52, 10, 20, 80, "c"], [75, 10, 20, 80, "c"], [8, 12, 16, 40, "i"], [31, 12, 16, 40, "i"], [54, 12, 16, 40, "i"], [77, 12, 16, 40, "i"], [8, 74, 16, 10, "b"], [31, 74, 16, 10, "b"], [54, 74, 16, 10, "b"], [77, 74, 16, 10, "b"]] },
+      { value: "shop-by", label: "Shop by category", describe: "a row of round category photos at the top, then a product grid with a price beside each name", thumb: [[6, 8, 12, 18, "i"], [22, 8, 12, 18, "i"], [38, 8, 12, 18, "i"], [54, 8, 12, 18, "i"], [6, 36, 20, 30, "i"], [30, 36, 20, 30, "i"], [54, 36, 20, 30, "i"], [78, 36, 18, 30, "i"], [6, 72, 18, 8, "t"], [30, 72, 18, 8, "t"], [54, 72, 18, 8, "t"], [78, 72, 16, 8, "t"]] },
     ],
   },
   Elements: {
@@ -271,6 +354,7 @@ export const sectionMeta: Record<string, SectionMeta> = {
       { value: "cols-2", label: "2 columns", describe: "two equal columns side by side on tablet and desktop, stacking on phones", thumb: [[6, 16, 42, 68, "c"], [52, 16, 42, 68, "c"]] },
       { value: "cols-3", label: "3 columns", describe: "three equal columns side by side on tablet and desktop, stacking on phones", thumb: [[6, 18, 27, 64, "c"], [37, 18, 27, 64, "c"], [68, 18, 27, 64, "c"]] },
       { value: "row", label: "Side by side", describe: "the elements side by side in a row that wraps on small screens", thumb: [[6, 24, 40, 52, "i"], [54, 30, 40, 12, "h"], [54, 48, 40, 8, "t"], [54, 62, 18, 12, "b"]] },
+      { value: "cols-4", label: "4 columns", describe: "four equal columns side by side on tablet and desktop, two on phones", thumb: [[6, 18, 20, 64, "c"], [29, 18, 20, 64, "c"], [52, 18, 20, 64, "c"], [75, 18, 20, 64, "c"]] },
       { value: "free", label: "Free canvas (Canva)", describe: "freeform Canva/Figma canvas on tablet and desktop where each element sits at exact X/Y coordinates and custom width/height with layering; stacks cleanly on phones", thumb: [[8, 12, 42, 16, "h"], [56, 16, 36, 56, "i"], [10, 38, 38, 12, "t"], [14, 62, 24, 14, "b"]] },
     ],
   },

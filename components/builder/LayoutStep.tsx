@@ -3,7 +3,10 @@
 import "@puckeditor/core/puck.css";
 import { Puck, type Data } from "@puckeditor/core";
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Plus, X, PencilSimple, FileText } from "@phosphor-icons/react";
+import { ArrowRight, Plus, X, PencilSimple, FileText, GearSix, ArrowUUpLeft, ArrowUUpRight } from "@phosphor-icons/react";
+import { redo, undo, useUndoKeys, useUndoState } from "@/lib/undo";
+import { addTag, confirmCharge, nextPageCost } from "@/lib/pricing";
+import { SiteSettings } from "./SiteSettings";
 import { SimpleEditor } from "./SimpleEditor";
 import { EditorTips } from "./EditorTips";
 import { GuidesToggle } from "./GuidesToggle";
@@ -29,9 +32,15 @@ const tabIcon = (on: boolean) =>
 export function LayoutStep({ onNext }: { onNext: () => void }) {
   const pages = useBuilder((s) => s.pages);
   const activeId = useBuilder((s) => s.activePageId);
-  const goal = useBuilder((s) => s.brief.goal);
-  const mode = useBuilder((s) => s.editorMode);
+  const brief = useBuilder((s) => s.brief);
+  const goal = brief.goal;
+  useUndoKeys();
+  const { canUndo, canRedo } = useUndoState();
+  // Clients always use the simple editor. The Advanced (Puck) editor stays in the code for the studio.
+  const mode = "simple" as "simple" | "advanced";
   const setMode = useBuilder((s) => s.setEditorMode);
+  const [settings, setSettings] = useState(false);
+  const pageCost = nextPageCost(brief, pages);
   const { addPage, setActivePage, setPageData, removePage, renamePage } = useBuilder.getState();
   const [menu, setMenu] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
@@ -102,7 +111,7 @@ export function LayoutStep({ onNext }: { onNext: () => void }) {
           ))}
           <div ref={menuRef} className="relative shrink-0">
             <Btn variant="quiet" size="sm" onClick={() => setMenu(!menu)} aria-expanded={menu}>
-              <Plus size={15} /> Add page
+              <Plus size={15} /> Add page <span className="text-[11px] font-normal text-muted">({addTag(pageCost)})</span>
             </Btn>
             {menu ? (
               <div className="fixed z-50 mt-1 w-56 origin-top-left animate-[pop_160ms_var(--ease-out)] rounded-2xl border border-line bg-panel p-1.5 shadow-[0_18px_40px_-16px_rgba(24,24,27,0.35)]">
@@ -111,40 +120,33 @@ export function LayoutStep({ onNext }: { onNext: () => void }) {
                     key={pr.key}
                     type="button"
                     onClick={() => {
+                      if (!confirmCharge("A new page", pageCost, "extra page, over your package")) return;
                       addPage(pr.key === "blank" ? "New page" : pr.label.split(" /")[0], starterPage(pr.key, goal));
                       setMenu(false);
                     }}
                     className="flex h-10 w-full items-center rounded-xl px-3 text-left text-sm hover:bg-[color-mix(in_srgb,var(--app-text)_6%,transparent)]"
                   >
                     {pr.label}
+                    <span className={cx("ml-auto rounded-full px-2 py-0.5 text-[11px] font-medium tabular-nums", pageCost > 0 ? "bg-orange-100 text-orange-700" : "text-muted")}>{addTag(pageCost)}</span>
                   </button>
                 ))}
               </div>
             ) : null}
           </div>
         </div>
-        <div role="radiogroup" aria-label="Editor" className="hidden shrink-0 rounded-lg bg-[color-mix(in_srgb,var(--app-text)_5%,transparent)] p-1 sm:inline-flex">
-          {(
-            [
-              ["simple", "Simple"],
-              ["advanced", "Advanced"],
-            ] as const
-          ).map(([m, label]) => (
-            <button
-              key={m}
-              type="button"
-              role="radio"
-              aria-checked={mode === m}
-              onClick={() => setMode(m)}
-              title={m === "simple" ? "A list of sections with layout pictures" : "Drag and drop, exact padding and every option"}
-              className={cx("h-7 rounded-md px-3 text-[13px] transition-colors duration-150", mode === m ? "bg-panel font-medium text-ink shadow-[0_1px_2px_rgba(0,0,0,0.08)] ring-1 ring-line" : "text-muted hover:text-ink")}
-            >
-              {label}
-            </button>
-          ))}
+        <div className="mr-1 flex shrink-0 items-center">
+          <button type="button" onClick={undo} disabled={!canUndo} title="Undo (Ctrl+Z)" aria-label="Undo" className="grid size-8 place-items-center rounded-lg text-muted hover:bg-[color-mix(in_srgb,var(--app-text)_6%,transparent)] hover:text-ink disabled:opacity-30 disabled:hover:bg-transparent">
+            <ArrowUUpLeft size={16} />
+          </button>
+          <button type="button" onClick={redo} disabled={!canRedo} title="Redo (Ctrl+Shift+Z)" aria-label="Redo" className="grid size-8 place-items-center rounded-lg text-muted hover:bg-[color-mix(in_srgb,var(--app-text)_6%,transparent)] hover:text-ink disabled:opacity-30 disabled:hover:bg-transparent">
+            <ArrowUUpRight size={16} />
+          </button>
         </div>
+        <Btn variant="ghost" size="sm" onClick={() => setSettings(true)} className="shrink-0">
+          <GearSix size={15} /> <span className="hidden md:inline">Site settings</span>
+        </Btn>
         <Btn size="sm" onClick={onNext} className="ml-2">
-          Review <ArrowRight size={15} weight="bold" />
+          Next: animation <ArrowRight size={15} weight="bold" />
         </Btn>
       </div>
 
@@ -165,6 +167,7 @@ export function LayoutStep({ onNext }: { onNext: () => void }) {
         </div>
       )}
       <EditorTips mode={mode} />
+      {settings ? <SiteSettings onClose={() => setSettings(false)} /> : null}
     </div>
   );
 }

@@ -2,6 +2,7 @@
 
 import { borders, fontPairs, gaps, labelOf, moods, motions, palettes, radii, snaps, spacings, textSizes, widths, type Brief } from "./brief";
 import { sectionMeta, variantOf } from "./sections-meta";
+import { packageOf } from "./pricing";
 import type { SitePage } from "./store";
 import { attachmentsOf } from "./assets";
 
@@ -18,7 +19,7 @@ const ignored = new Set(["id", "variant", "notes", "attachments", ...styleKeys, 
 
 function briefChanges(a: Brief, b: Brief): string[] {
   const out: string[] = [];
-  if (a.siteKind !== b.siteKind) out.push(b.siteKind === "landing" ? "Now one landing page" : "Now a basic website with several pages");
+  if (!!a.packageChosen !== !!b.packageChosen || (b.packageChosen && a.package !== b.package)) out.push(b.packageChosen ? `Now the ${packageOf(b).label} package` : "Now the best-value package");
   if (!same(a.logo, b.logo) || a.logoHeight !== b.logoHeight) out.push(b.logo ? "Logo image updated" : "Logo set as words");
   if (a.siteName !== b.siteName) out.push(`Site name: "${b.siteName || "(empty)"}"`);
   if (a.businessType !== b.businessType || a.goal !== b.goal) out.push("Business type or main goal changed");

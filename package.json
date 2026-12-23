@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "publish:v2": "powershell -ExecutionPolicy Bypass -File scripts/publish-v2.ps1"
   },
   "dependencies": {
     "@phosphor-icons/react": "^2.1.10",
@@ -15,6 +16,7 @@
     "jszip": "^3.10.2",
     "motion": "^14.14.0",
     "next": "16.5.0",
+    "pdfjs-dist": "^6.5.438",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "zod": "^4.6.7",

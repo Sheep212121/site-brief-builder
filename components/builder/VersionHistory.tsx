@@ -123,7 +123,7 @@ export function VersionHistory() {
         }}
         onClick={(e) => e.target === dialog.current && close()}
         aria-labelledby="history-title"
-        className="m-auto h-[min(860px,calc(100dvh-2rem))] w-[min(1180px,calc(100%-2rem))] overflow-hidden rounded-2xl border border-line bg-panel p-0 text-ink shadow-[0_30px_80px_-30px_rgba(0,0,0,0.45)] backdrop:bg-black/35"
+        className="m-auto h-[min(860px,calc(100dvh-2rem))] w-[min(1180px,calc(100%-2rem))] overflow-hidden rounded-lg border border-line bg-panel p-0 text-ink shadow-[0_30px_80px_-30px_rgba(21,24,29,0.25)] backdrop:bg-ink/35"
       >
         {isOpen ? (
           <div className="flex h-full flex-col">
@@ -132,7 +132,7 @@ export function VersionHistory() {
                 <h2 id="history-title" className="text-base font-semibold">
                   Version history
                 </h2>
-                <p className="mt-0.5 text-[13px] text-muted">Saved on this device each time you download the pack, start over or press Save. Press play to watch the site change step by step.</p>
+                <p className="mt-0.5 text-[13px] text-muted">Saved on this device each time you start over or press Save. Press play to watch the site change step by step.</p>
               </div>
               <button type="button" aria-label="Close history" onClick={close} className="grid size-9 place-items-center rounded-lg text-muted hover:bg-[color-mix(in_srgb,var(--app-text)_6%,transparent)] hover:text-ink">
                 <X size={16} />
@@ -152,16 +152,16 @@ export function VersionHistory() {
                           setPlaying(false);
                           setSelected(e.key);
                         }}
-                        className={cx("w-full rounded-xl px-3 py-2.5 text-left transition-colors", on ? "bg-[color-mix(in_srgb,var(--accent)_10%,transparent)]" : "hover:bg-[color-mix(in_srgb,var(--app-text)_5%,transparent)]")}
+                        className={cx("w-full rounded-lg px-3 py-2.5 text-left transition-colors", on ? "bg-[color-mix(in_srgb,var(--accent)_10%,transparent)]" : "hover:bg-[color-mix(in_srgb,var(--app-text)_5%,transparent)]")}
                       >
                         <span className="flex items-center gap-2 text-sm font-medium">
                           {e.title}
-                          {e.pack ? <span className="rounded-full border border-line px-1.5 py-px text-[11px] font-normal text-muted">pack v{e.pack}</span> : null}
-                          {e.current ? <span className="rounded-full bg-[color-mix(in_srgb,var(--accent)_14%,transparent)] px-1.5 py-px text-[11px] font-medium text-accent">Current</span> : null}
+                          {e.pack ? <span className="text-[12px] font-normal text-muted">pack v{e.pack}</span> : null}
+                          {e.current ? <span className="text-[12px] font-medium text-accent">Current</span> : null}
                         </span>
                         <span className="mt-0.5 block truncate text-[12px] text-muted">
                           {e.label}
-                          {e.when ? ` · ${time(e.when)}` : ""}
+                          {e.when ? `, ${time(e.when)}` : ""}
                         </span>
                       </button>
                     </li>
@@ -183,7 +183,7 @@ export function VersionHistory() {
                     </Btn>
                   </div>
                   <span className="text-[13px] text-muted" aria-live="polite">
-                    {entry?.title} · {index + 1} of {entries.length}
+                    {entry?.title}, {index + 1} of {entries.length}
                   </span>
                   {entry && entry.pages.length > 1 ? (
                     <div role="tablist" aria-label="Page" className="ml-auto flex gap-1">
@@ -201,8 +201,7 @@ export function VersionHistory() {
                     <div className="text-[12px] font-medium text-muted">{prev ? `What changed since ${prev.title.toLowerCase()}` : "Starting point"}</div>
                     <ul className="mt-1.5 flex flex-col gap-1">
                       {changes.slice(0, 10).map((c, i) => (
-                        <li key={i} className="flex gap-2 text-[13px]">
-                          <span className="mt-[7px] size-1 shrink-0 rounded-full bg-[color-mix(in_srgb,var(--app-text)_45%,transparent)]" />
+                        <li key={i} className="text-[13px]">
                           {c}
                         </li>
                       ))}
@@ -211,8 +210,8 @@ export function VersionHistory() {
                   </div>
                   <div className="p-4">
                     {page ? (
-                      <div className="overflow-hidden rounded-xl border border-line bg-panel">
-                        <PageFrame key={`${entry?.key}-${page.id}`} page={page} width={1280} brief={entry?.brief} />
+                      <div className="overflow-hidden rounded-lg border border-line bg-panel">
+                        <PageFrame key={`${entry?.key}-${page.id}`} page={page} width={1280} brief={entry?.brief} animated />
                       </div>
                     ) : (
                       <p className="text-sm text-muted">This version has no pages yet.</p>

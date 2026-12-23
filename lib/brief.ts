@@ -204,7 +204,25 @@ export const motions: Option[] = [
   { value: "fade", label: "Fade in", hint: "Sections fade in on scroll" },
   { value: "rise", label: "Slide up", hint: "Fade and rise a little" },
   { value: "zoom", label: "Zoom in", hint: "Fade and grow slightly" },
+  { value: "slide", label: "Slide in from the side", hint: "Fade and slide in from the left" },
+  { value: "blur", label: "Blur reveal", hint: "Starts soft and blurred, then sharpens" },
+  { value: "stagger", label: "One by one", hint: "Items rise in turn, one after another" },
+  { value: "slideRight", label: "Slide in from the right", hint: "Fade and slide in from the right" },
+  { value: "drop", label: "Drop down", hint: "Fade and fall gently into place" },
+  { value: "pop", label: "Pop", hint: "Grows from small with a little bounce" },
+  { value: "flip", label: "Flip up", hint: "Tilts up into place like a card" },
+  { value: "wipe", label: "Wipe reveal", hint: "Uncovers from left to right" },
+  { value: "tilt", label: "Tilt in", hint: "Swings in with a slight turn" },
 ];
+
+/** The free basic set clients can pick from. The other motions stay so older briefs still play. */
+export const BASIC_MOTIONS = ["fade", "rise", "zoom", "slide", "blur", "wipe"];
+export const basicMotions: Option[] = motions.filter((m) => m.value === "none" || BASIC_MOTIONS.includes(m.value));
+/** The closest basic animation for one outside the set, such as a template's "pop". */
+export const toBasicMotion = (id: string | undefined): string => {
+  if (!id || id === "none" || BASIC_MOTIONS.includes(id)) return id || "none";
+  return ({ stagger: "rise", drop: "rise", flip: "rise", pop: "zoom", tilt: "slide", slideRight: "slide" } as Record<string, string>)[id] ?? "fade";
+};
 
 /** Whether scrolling stops on each section, one section per screen. Phones always scroll freely. */
 export const snaps: Option[] = [
@@ -233,8 +251,18 @@ export type Reference = { url: string; likes: string };
 export type Brief = {
   /** One long landing page, or a basic site with a few pages. Asked first. */
   siteKind: "" | "landing" | "basic";
+  /** The package the client picked (see lib/pricing.ts). Older briefs fall back to siteKind. */
+  package?: "landing" | "business" | "enhanced";
+  /** True once the client picks a package on the price page. Until then the best-value package is used. */
+  packageChosen?: boolean;
   /** For a basic site: the starter pages to make besides Home (keys from pagePresets). */
   sitePages: string[];
+  /** For a landing page: the section types the client ticked (see lib/structure.ts). Empty means the starting set. */
+  landingSections?: string[];
+  /** For a site with pages: the section types the client ticked on each page, by page key. */
+  pageSections?: Record<string, string[]>;
+  /** What else the client wants, in their words: "pages" for other pages, or a page key for that page. */
+  otherNotes?: Record<string, string>;
   siteName: string;
   /** The client's logo file (kept on this device), or null to set the name in words. */
   logo: import("./assets").Attachment | null;
@@ -268,6 +296,10 @@ export type Brief = {
   width: string;
   gap: string;
   motion: string;
+  /** Optional features (ids from `addons` in pricing.ts) the designer builds on the real site. */
+  addons?: string[];
+  /** The animation the chosen template was designed with, offered (not charged) until the client adds it. */
+  suggestedMotion?: string;
   hover: string;
   spacing: string;
   /** "on": scrolling snaps to the top of each section on tablet and desktop. */
@@ -275,15 +307,46 @@ export type Brief = {
   hasContent: "ready" | "partial" | "write";
   hasImages: "ready" | "partial" | "stock";
   references: Reference[];
+  /** Motions the client likes from the motion library: a reference for the designer, not charged. */
+  referenceMotions?: { id: string; name: string; url: string }[];
+  /** The page scene made in the D.M studio editor: layers, text and animation settings. Pictures too big to keep are left out. */
+  studioScene?: { savedAt: string; layers: number; scenes: number; data: unknown; preview?: string };
   mustHave: string;
   avoid: string;
   contactName: string;
   contactEmail: string;
+  /** Business phone for the site, such as +60 12-345 6789. */
+  contactPhone?: string;
+  /** Extra client notes or special feature requests from the Confirm step. */
+  orderNotes?: string;
+  /** Where each special effect goes: effect id to section ids. */
+  fxSections?: Record<string, string[]>;
+  /** Up to 3 competitor websites, and what the client wants done better than them. */
+  competitors?: string[];
+  betterThan?: string;
+  /** True when the client has no logo yet and wants one designed. */
+  needLogo?: boolean;
+  /** What the client really answered, as opposed to the sample values a new brief starts with. */
+  chose?: Chose;
+};
+
+export type Chose = {
+  business?: boolean;
+  goal?: boolean;
+  /** The design on the site, and whether the client tapped it or kept our suggestion. */
+  look?: VisualStyleId;
+  lookByClient?: boolean;
+  /** The animation choice, kept so sections added later get it too. */
+  motion?: "still" | "gentle" | "standout";
 };
 
 export const defaultBrief: Brief = {
   siteKind: "landing",
+  package: "landing",
   sitePages: ["about", "services", "contact"],
+  landingSections: [],
+  pageSections: {},
+  otherNotes: {},
   siteName: "Forma Atelier",
   logo: null,
   logoHeight: 32,
@@ -312,16 +375,21 @@ export const defaultBrief: Brief = {
   width: "standard",
   gap: "normal",
   motion: "none",
+  addons: [],
+  suggestedMotion: "",
   hover: "none",
   spacing: "comfortable",
   snap: "off",
   hasContent: "write",
   hasImages: "stock",
   references: [{ url: "", likes: "" }],
+  referenceMotions: [],
   mustHave: "",
   avoid: "",
   contactName: "",
   contactEmail: "",
+  contactPhone: "",
+  orderNotes: "",
 };
 
 export const labelOf = (list: Option[], value: string) => list.find((o) => o.value === value)?.label ?? value;
@@ -405,4 +473,12 @@ export function briefProblems(brief: Brief): string[] {
   if (!brief.goal) p.push("Main goal of the site");
   if (brief.description.trim().length < 15) p.push("A sentence about what you do");
   return p;
+}
+
+/** The client's "Others" notes from step 1, one line each, for the order and the build prompt. */
+export function otherNotesLines(brief: Pick<Brief, "otherNotes" | "siteKind">): string[] {
+  const names: Record<string, string> = { pages: "Other pages", home: "Home", about: "About us", mission: "Mission & Vision", services: "Services", portfolio: "Portfolio", pricing: "Pricing", faq: "FAQ", contact: "Contact us" };
+  return Object.entries(brief.otherNotes ?? {})
+    .filter(([k, v]) => v.trim() && (brief.siteKind === "basic" ? true : k === "home"))
+    .map(([k, v]) => `${brief.siteKind === "basic" ? names[k] ?? k : "On the page"}: ${v.trim().replace(/\s*\n\s*/g, "; ")}`);
 }

@@ -6,7 +6,11 @@ import { useBuilder, type EditorMode } from "@/lib/store";
 import { Btn } from "@/components/ui";
 
 const tips: Record<EditorMode, string[]> = {
-  simple: ["Click a layout picture to change how a section looks.", "Open Edit text and photos to write your words, upload your photos and leave comments.", "Use Add section at the bottom for more, and the arrows to reorder.", "Press Review when the page looks right. You can come back any time."],
+  simple: [
+    "Click any text or section on the page to edit words, layout, or colours right away.",
+    "Drag the white handles on a section or element to resize its width and height.",
+    "Switch between Simple and Advanced in Style & animation, or use Share draft above to send your preview to a partner.",
+  ],
   advanced: ["Click a section in the page to change its layout.", "Drag a section from the left panel to add it.", "Press Review when the page looks right. You can come back any time."],
 };
 

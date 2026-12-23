@@ -53,7 +53,10 @@ export function ReviewStep({ onBack, onEdit }: { onBack: () => void; onEdit: () 
   const capture = async (page: SitePage, dev: "desktop" | "mobile" = device) => {
     const el = dev === device ? frames.current[page.id] : packFrames.current[`${page.id}-${dev}`];
     if (!el) throw new Error("Preview not ready");
-    const blob = await toBlob(el, { pixelRatio: dev === "mobile" ? 2 : 1, backgroundColor: bg, cacheBust: false });
+    // Scroll animations leave sections that are off screen invisible; pictures show every section finished.
+    el.setAttribute("data-still", "");
+    await new Promise(requestAnimationFrame);
+    const blob = await toBlob(el, { pixelRatio: dev === "mobile" ? 2 : 1, backgroundColor: bg, cacheBust: false }).finally(() => el.removeAttribute("data-still"));
     if (!blob) throw new Error("Could not create image");
     return blob;
   };
@@ -150,7 +153,7 @@ export function ReviewStep({ onBack, onEdit }: { onBack: () => void; onEdit: () 
   };
 
   return (
-    <div className="mx-auto grid w-full max-w-[1440px] gap-8 px-5 py-8 md:px-8 lg:grid-cols-[minmax(0,1fr)_420px]">
+    <div className="mx-auto grid w-full max-w-[1760px] grid-cols-1 gap-8 px-5 py-8 md:px-8 lg:grid-cols-[minmax(0,1fr)_420px]">
       <div className="min-w-0">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
           <div>
@@ -182,9 +185,9 @@ export function ReviewStep({ onBack, onEdit }: { onBack: () => void; onEdit: () 
         <div className="flex flex-col gap-10">
           {pages.map((p, i) => (
             <article key={p.id} className="animate-[rise_400ms_var(--ease-out)_both]" style={{ animationDelay: `${i * 60}ms` }}>
-              <div className="mb-3 flex items-center justify-between gap-2">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-sm font-semibold">{p.name}</h2>
-                <div className="flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
                   <Btn
                     variant="quiet"
                     size="sm"
@@ -209,7 +212,7 @@ export function ReviewStep({ onBack, onEdit }: { onBack: () => void; onEdit: () 
                     {slug(brief.siteName || "yoursite")}.com/{p.name === "Home" ? "" : slug(p.name)}
                   </span>
                 </div>
-                <PageFrame page={p} width={width} frameRef={(el) => (frames.current[p.id] = el)} />
+                <PageFrame page={p} width={width} frameRef={(el) => (frames.current[p.id] = el)} animated />
               </div>
             </article>
           ))}

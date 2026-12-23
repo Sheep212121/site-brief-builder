@@ -7,20 +7,10 @@ import { useSite } from "./SiteContext";
 import { CountUp, useScrollFx } from "./fx";
 import { useAssetUrl } from "@/lib/assets";
 import { parseLinks } from "@/lib/navlinks";
-
-/** The client's logo image when they gave one, else the site name in the heading font. */
-function Logo({ className = "text-lg", scale = 1 }: { className?: string; scale?: number }) {
-  const { siteName, logo, logoHeight } = useSite();
-  const url = useAssetUrl(logo?.id);
-  if (logo && url)
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img src={url} alt={siteName} style={{ height: logoHeight * scale }} className="block w-auto max-w-[220px] object-contain" />;
-  return (
-    <span style={{ fontFamily: "var(--f-head)" }} className={`${className} font-semibold tracking-tight`}>
-      {siteName}
-    </span>
-  );
-}
+import { Logo } from "./logo";
+import * as M from "./more-layouts";
+import * as B from "./board-layouts";
+import * as MV from "./motion-layouts";
 
 const seed = (biz: string, part: string) => `${biz}-${part}`;
 const featureIcons = [Sparkle, Lightning, ShieldCheck, Heart, Leaf, Rocket];
@@ -212,6 +202,7 @@ export function Hero(p: HeroProps) {
       <Photo seed={seed(businessType, slot)} w={w} h={h} className={className} />
     );
 
+  if (MV.has("Hero", p.variant)) return <MV.Hero p={p} img={heroImg} />;
   const wideHero = p.variant === "minimal" || p.variant === "centered" || p.variant === "fullbleed";
   const copy = (big = false) => (
     <div data-stack className={`flex flex-col gap-[var(--g)] ${a}`}>
@@ -239,6 +230,58 @@ export function Hero(p: HeroProps) {
           </div>
         </Shell>
       </section>
+    );
+  }
+  if (p.variant === "giant-word") {
+    // One huge word across the photo, the rest of the copy small underneath
+    const word = (p.heading ?? "").replace(/[*=_]/g, "").trim().split(/\s+/)[0] || "Welcome";
+    return (
+      <section data-section="hero" className="relative isolate overflow-hidden">
+        <HeroBackdrop on={p.parallax === "on"}>
+          {heroImg("hero-wide", 1800, 1100, "!rounded-none")}
+          <div className="absolute inset-0 bg-gradient-to-b from-black/30 via-black/10 to-black/70" />
+        </HeroBackdrop>
+        <Shell p={{ ...p, background: "inverse" }} className="!bg-transparent">
+          <div className="flex min-h-[520px] flex-col justify-between gap-10 py-6 text-center wide:min-h-[640px]" style={{ color: "#fff", ["--m" as string]: "rgba(255,255,255,.82)", ["--line" as string]: "rgba(255,255,255,.45)", ["--t" as string]: "#fff" }}>
+            {p.subheading ? <p className="mx-auto max-w-[56ch] text-sm uppercase tracking-[0.24em] text-[var(--m)]">{rich(p.subheading)}</p> : <span />}
+            <h1 style={{ fontFamily: "var(--f-head)", fontSize: "clamp(56px, 16vw, 220px)" }} className="font-bold uppercase leading-[0.85] tracking-tight drop-shadow-[0_10px_40px_rgba(0,0,0,0.35)]">
+              {word}
+            </h1>
+            <div className="flex flex-col items-center gap-5">
+              <p style={{ fontFamily: "var(--f-head)" }} className="max-w-[40ch] text-lg font-medium">{rich(p.heading)}</p>
+              <div className="flex flex-wrap justify-center gap-3"><Button>{p.primaryCta}</Button><Button ghost>{p.secondaryCta}</Button></div>
+            </div>
+          </div>
+        </Shell>
+      </section>
+    );
+  }
+  if (p.variant === "search-bar") {
+    // Framed photo with the copy on it and a booking / search bar overlapping its bottom edge
+    const fields = lines(p.imageHint).slice(0, 3);
+    const labels = fields.length ? fields : ["Where", "When", "Guests"];
+    return (
+      <Shell p={p} label="hero">
+        <div style={{ borderRadius: "calc(var(--r) + 8px)" }} className="relative overflow-hidden">
+          <div className="absolute inset-0">{heroImg("hero-wide", 1600, 900, "!rounded-none")}</div>
+          <div className="absolute inset-0 bg-gradient-to-r from-black/65 via-black/30 to-transparent" />
+          <div className="relative px-6 pb-28 pt-16 wide:px-12 wide:pb-36 wide:pt-24" style={{ color: "#fff", ["--m" as string]: "rgba(255,255,255,.82)", ["--line" as string]: "rgba(255,255,255,.45)", ["--t" as string]: "#fff" }}>
+            {copy(true)}
+          </div>
+        </div>
+        <div
+          style={{ borderRadius: "calc(var(--r) + 4px)", background: "var(--c-bg)", color: "var(--c-text)", ["--t" as string]: "var(--c-text)", ["--m" as string]: "var(--c-muted)", ["--btn" as string]: "var(--c-accent)", ["--btn-ink" as string]: "var(--c-accent-ink)", ["--line" as string]: "color-mix(in srgb, var(--c-text) 14%, transparent)" }}
+          className="relative z-10 mx-3 -mt-16 grid gap-3 border border-[var(--line)] p-3 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.35)] wide:mx-10 wide:grid-cols-[repeat(3,1fr)_auto] wide:items-center wide:p-4"
+        >
+          {labels.map((l) => (
+            <div key={l} className="flex items-center gap-3 rounded-[calc(var(--r)-2px)] px-3 py-2 wide:border-r wide:border-[var(--line)] wide:last-of-type:border-r-0">
+              <MapPin size={18} className="shrink-0 text-[var(--btn)]" />
+              <div className="min-w-0"><p className="text-xs font-semibold">{l}</p><p className="truncate text-xs text-[var(--m)]">Choose…</p></div>
+            </div>
+          ))}
+          <Button>{p.primaryCta || "Search"}</Button>
+        </div>
+      </Shell>
     );
   }
   if (p.variant === "spotlight") {
@@ -288,7 +331,7 @@ export function Hero(p: HeroProps) {
 
 /* -------------------------------- Logo strip ------------------------------- */
 export type LogosProps = CommonProps & { names: string };
-export function Logos(p: LogosProps) {
+function LogosBase(p: LogosProps) {
   const names = lines(p.names);
   if (p.variant === "marquee") {
     const logo = (n: string, i: number) => (
@@ -359,7 +402,7 @@ function PinnedFeatures({ p }: { p: FeaturesProps }) {
     </Shell>
   );
 }
-export function Features(p: FeaturesProps) {
+function FeaturesBase(p: FeaturesProps) {
   const { businessType } = useSite();
   const items = p.items ?? [];
   if (p.variant === "bento") {
@@ -424,7 +467,7 @@ export function Features(p: FeaturesProps) {
   return (
     <Shell p={p} label="features">
       <Heading p={p} />
-      <div className={`grid gap-[var(--g)] ${cols}`}>
+      <div data-items className={`grid gap-[var(--g)] ${cols}`}>
         {items.map((it, i) => {
           const Icon = featureIcons[i % featureIcons.length];
           return (
@@ -442,7 +485,7 @@ export function Features(p: FeaturesProps) {
 
 /* ------------------------------- Image + text ------------------------------ */
 export type ImageTextProps = CommonProps & { body: string; ctaLabel: string; imageHint: string };
-export function ImageText(p: ImageTextProps) {
+function ImageTextBase(p: ImageTextProps) {
   const { businessType } = useSite();
   const text = (
     <div data-stack className={`flex flex-col gap-[var(--g)] ${alignText[p.titleAlign ?? "left"]}`}>
@@ -503,7 +546,7 @@ function SidewaysGallery({ p, n }: { p: GalleryProps; n: number }) {
     </Shell>
   );
 }
-export function Gallery(p: GalleryProps) {
+function GalleryBase(p: GalleryProps) {
   const { businessType } = useSite();
   const n = Math.max(2, Math.min(12, Number(p.count) || 6));
   const arr = Array.from({ length: n }, (_, i) => i);
@@ -528,7 +571,7 @@ export function Gallery(p: GalleryProps) {
           ))}
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-[var(--g)] wide:grid-cols-3">
+        <div data-items className="grid grid-cols-2 gap-[var(--g)] wide:grid-cols-3">
           {arr.map((i) => (
             <div key={i} className="aspect-square"><Photo seed={seed(businessType, `gallery-${i}`)} w={700} h={700} /></div>
           ))}
@@ -541,12 +584,12 @@ export function Gallery(p: GalleryProps) {
 /* ---------------------------------- Stats ---------------------------------- */
 type Stat = { value: string; label: string };
 export type StatsProps = CommonProps & { items: Stat[]; countUp?: "on" | "off" };
-export function Stats(p: StatsProps) {
+function StatsBase(p: StatsProps) {
   const items = p.items ?? [];
   return (
     <Shell p={p} label="stats">
       <Heading p={p} />
-      <div className={p.variant === "cards" ? "grid grid-cols-2 gap-[var(--g)] wide:grid-cols-4" : "grid grid-cols-2 gap-y-10 wide:grid-cols-4 wide:divide-x wide:divide-[var(--line)]"}>
+      <div data-items className={p.variant === "cards" ? "grid grid-cols-2 gap-[var(--g)] wide:grid-cols-4" : "grid grid-cols-2 gap-y-10 wide:grid-cols-4 wide:divide-x wide:divide-[var(--line)]"}>
         {items.map((s, i) => (
           <div key={i} style={p.variant === "cards" ? { borderRadius: "var(--r)" } : undefined} className={p.variant === "cards" ? "site-card bg-[var(--card)] p-[var(--g)]" : "wide:px-8 wide:first:pl-0"}>
             <div style={{ fontFamily: "var(--f-head)" }} className="text-4xl font-semibold tabular-nums tracking-tight wide:text-5xl"><CountUp value={s.value} on={p.countUp === "on"} /></div>
@@ -561,7 +604,7 @@ export function Stats(p: StatsProps) {
 /* ------------------------------- Testimonials ------------------------------ */
 type Quote = { quote: string; name: string; role: string };
 export type TestimonialsProps = CommonProps & { items: Quote[] };
-export function Testimonials(p: TestimonialsProps) {
+function TestimonialsBase(p: TestimonialsProps) {
   const { businessType } = useSite();
   const items = p.items ?? [];
   const person = (q: Quote, i: number) => (
@@ -589,7 +632,7 @@ export function Testimonials(p: TestimonialsProps) {
   return (
     <Shell p={p} label="testimonials">
       <Heading p={p} />
-      <div className={p.variant === "carousel" ? "-mx-6 flex snap-x gap-[var(--g)] overflow-x-auto px-6 pb-2" : "grid gap-[var(--g)] wide:grid-cols-3"}>
+      <div data-items className={p.variant === "carousel" ? "-mx-6 flex snap-x gap-[var(--g)] overflow-x-auto px-6 pb-2" : "grid gap-[var(--g)] wide:grid-cols-3"}>
         {items.map((q, i) => (
           <figure key={i} style={{ borderRadius: "var(--r)" }} className={`site-card flex flex-col justify-between gap-[var(--g)] bg-[var(--card)] p-[var(--g)] ${p.variant === "carousel" ? "w-[80%] shrink-0 snap-start wide:w-[40%]" : ""}`}>
             <blockquote className="leading-relaxed">“{rich(q.quote)}”</blockquote>
@@ -604,7 +647,7 @@ export function Testimonials(p: TestimonialsProps) {
 /* --------------------------------- Pricing --------------------------------- */
 type Plan = { name: string; price: string; period: string; features: string; highlighted: boolean };
 export type PricingProps = CommonProps & { items: Plan[]; ctaLabel: string };
-export function Pricing(p: PricingProps) {
+function PricingBase(p: PricingProps) {
   const items = p.items ?? [];
   if (p.variant === "table") {
     return (
@@ -628,7 +671,7 @@ export function Pricing(p: PricingProps) {
   return (
     <Shell p={p} label="pricing">
       <Heading p={p} />
-      <div className={`grid gap-[var(--g)] ${items.length === 2 ? "wide:grid-cols-2" : "wide:grid-cols-3"}`}>
+      <div data-items className={`grid gap-[var(--g)] ${items.length === 2 ? "wide:grid-cols-2" : "wide:grid-cols-3"}`}>
         {items.map((pl, i) => (
           <div
             key={i}
@@ -658,7 +701,7 @@ export function Pricing(p: PricingProps) {
 /* ----------------------------------- Team ---------------------------------- */
 type Member = { name: string; role: string };
 export type TeamProps = CommonProps & { items: Member[] };
-export function Team(p: TeamProps) {
+function TeamBase(p: TeamProps) {
   const { businessType } = useSite();
   const items = p.items ?? [];
   return (
@@ -674,7 +717,7 @@ export function Team(p: TeamProps) {
           ))}
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-[var(--g)] wide:grid-cols-4">
+        <div data-items className="grid grid-cols-2 gap-[var(--g)] wide:grid-cols-4">
           {items.map((m, i) => (
             <div key={i}>
               <div className="aspect-[4/5]"><Photo seed={seed(businessType, `team-${i}`)} w={500} h={625} /></div>
@@ -703,7 +746,7 @@ function FaqRow({ f, open: initial }: { f: Faq; open: boolean }) {
     </div>
   );
 }
-export function Faq(p: FaqProps) {
+function FaqBase(p: FaqProps) {
   const items = p.items ?? [];
   if (p.variant === "two-column") {
     return (
@@ -731,7 +774,7 @@ export function Faq(p: FaqProps) {
 
 /* --------------------------------- CTA band -------------------------------- */
 export type CtaProps = CommonProps & { primaryCta: string; secondaryCta: string };
-export function Cta(p: CtaProps) {
+function CtaBase(p: CtaProps) {
   const { businessType } = useSite();
   const body = (
     <div data-stack className={`flex flex-col gap-[var(--g)] ${alignText[p.titleAlign ?? "center"]}`}>
@@ -764,7 +807,7 @@ export function Cta(p: CtaProps) {
 
 /* --------------------------------- Contact --------------------------------- */
 export type ContactProps = CommonProps & { email: string; phone: string; address: string; hours: string; formFields: string; submitLabel: string };
-export function Contact(p: ContactProps) {
+function ContactBase(p: ContactProps) {
   const details = (
     <div className="flex flex-col gap-[var(--g)] text-sm">
       {p.address ? <div className="flex gap-3"><MapPin size={20} className="shrink-0 text-[var(--btn)]" /><span className="whitespace-pre-line">{p.address}</span></div> : null}
@@ -810,7 +853,7 @@ export function Contact(p: ContactProps) {
 
 /* ---------------------------------- Footer --------------------------------- */
 export type FooterProps = CommonProps & { columns: string; copyright: string };
-export function Footer(p: FooterProps) {
+function FooterBase(p: FooterProps) {
   const { siteName } = useSite();
   const cols = lines(p.columns);
   const year = 2026;
@@ -856,7 +899,7 @@ export function Custom(p: CustomProps) {
 
 /* ---------------------------------- Values --------------------------------- */
 export type ValuesProps = CommonProps & { items: Item[] };
-export function Values(p: ValuesProps) {
+function ValuesBase(p: ValuesProps) {
   const items = p.items ?? [];
   if (p.variant === "numbered") {
     return (
@@ -879,7 +922,7 @@ export function Values(p: ValuesProps) {
   return (
     <Shell p={p} label="values">
       <Heading p={p} />
-      <div className="grid gap-[var(--g)] wide:grid-cols-3">
+      <div data-items className="grid gap-[var(--g)] wide:grid-cols-3">
         {items.map((it, i) => {
           const Icon = featureIcons[(i + 3) % featureIcons.length];
           return (
@@ -900,13 +943,13 @@ export function Values(p: ValuesProps) {
 /* -------------------------------- Milestones ------------------------------- */
 type Milestone = { year: string; title: string; text: string };
 export type MilestonesProps = CommonProps & { items: Milestone[] };
-export function Milestones(p: MilestonesProps) {
+function MilestonesBase(p: MilestonesProps) {
   const items = p.items ?? [];
   if (p.variant === "row") {
     return (
       <Shell p={p} label="milestones">
         <Heading p={p} />
-        <div className="grid gap-[var(--g)] wide:grid-cols-4">
+        <div data-items className="grid gap-[var(--g)] wide:grid-cols-4">
           {items.map((m, i) => (
             <div key={i} className="relative border-t-2 border-[var(--line)] pt-[var(--g)]">
               <span className="absolute -top-[7px] left-0 size-3 rounded-full bg-[var(--btn)]" />
@@ -940,7 +983,7 @@ export function Milestones(p: MilestonesProps) {
 
 /* --------------------------------- Process --------------------------------- */
 export type ProcessProps = CommonProps & { items: Item[] };
-export function Process(p: ProcessProps) {
+function ProcessBase(p: ProcessProps) {
   const items = p.items ?? [];
   const step = (it: Item, i: number) => (
     <>
@@ -968,7 +1011,7 @@ export function Process(p: ProcessProps) {
   return (
     <Shell p={p} label="process">
       <Heading p={p} />
-      <ol className="relative grid gap-[var(--g)] wide:grid-cols-4">
+      <ol data-items className="relative grid gap-[var(--g)] wide:grid-cols-4">
         <span aria-hidden style={{ right: "calc((100% - 3 * var(--g)) / 4)" }} className="absolute left-0 top-[22px] hidden border-t-2 border-dashed border-[var(--line)] wide:block" />
         {items.map((it, i) => (
           <li key={i} className="relative flex flex-col gap-[var(--g)]">{step(it, i)}</li>
@@ -981,7 +1024,7 @@ export function Process(p: ProcessProps) {
 /* -------------------------------- Portfolio -------------------------------- */
 type Work = { title: string; category: string };
 export type PortfolioProps = CommonProps & { items: Work[] };
-export function Portfolio(p: PortfolioProps) {
+function PortfolioBase(p: PortfolioProps) {
   const { businessType } = useSite();
   const items = p.items ?? [];
   const caption = (w: Work) => (
@@ -998,7 +1041,7 @@ export function Portfolio(p: PortfolioProps) {
     return (
       <Shell p={p} label="portfolio">
         <Heading p={p} />
-        <div className="grid gap-[var(--g)] wide:grid-cols-2">
+        <div data-items className="grid gap-[var(--g)] wide:grid-cols-2">
           {first ? (
             <div className="wide:row-span-2">
               <div className="aspect-[4/5]"><Photo seed={seed(businessType, "work-0")} w={900} h={1125} /></div>
@@ -1018,7 +1061,7 @@ export function Portfolio(p: PortfolioProps) {
   return (
     <Shell p={p} label="portfolio">
       <Heading p={p} />
-      <div className="grid gap-x-[var(--g)] gap-y-[var(--g2)] wide:grid-cols-2">
+      <div data-items className="grid gap-x-[var(--g)] gap-y-[var(--g2)] wide:grid-cols-2">
         {items.map((w, i) => (
           <div key={i}>
             <div className="aspect-[4/3]"><Photo seed={seed(businessType, `work-${i}`)} w={900} h={675} /></div>
@@ -1032,7 +1075,7 @@ export function Portfolio(p: PortfolioProps) {
 
 /* -------------------------------- Case study ------------------------------- */
 export type CaseStudyProps = CommonProps & { client: string; challenge: string; solution: string; result: string; resultValue: string; resultLabel: string };
-export function CaseStudy(p: CaseStudyProps) {
+function CaseStudyBase(p: CaseStudyProps) {
   const { businessType } = useSite();
   const blocks = [
     { label: "The challenge", text: p.challenge },
@@ -1088,7 +1131,7 @@ export function CaseStudy(p: CaseStudyProps) {
 /* --------------------------------- Insights -------------------------------- */
 type Post = { title: string; category: string; date: string };
 export type InsightsProps = CommonProps & { items: Post[]; ctaLabel: string };
-export function Insights(p: InsightsProps) {
+function InsightsBase(p: InsightsProps) {
   const { businessType } = useSite();
   const items = p.items ?? [];
   if (p.variant === "list") {
@@ -1112,7 +1155,7 @@ export function Insights(p: InsightsProps) {
   return (
     <Shell p={p} label="insights">
       <Heading p={p} />
-      <div className="grid gap-[var(--g)] wide:grid-cols-3">
+      <div data-items className="grid gap-[var(--g)] wide:grid-cols-3">
         {items.slice(0, 6).map((it, i) => (
           <div key={i} className="flex flex-col gap-4">
             <div className="aspect-[16/10]"><Photo seed={seed(businessType, `post-${i}`)} w={800} h={500} /></div>
@@ -1133,7 +1176,7 @@ export function Insights(p: InsightsProps) {
 /* -------------------------------- Locations -------------------------------- */
 type Place = { name: string; address: string; hours: string };
 export type LocationsProps = CommonProps & { items: Place[] };
-export function Locations(p: LocationsProps) {
+function LocationsBase(p: LocationsProps) {
   const { businessType } = useSite();
   const items = p.items ?? [];
   const info = (l: Place) => (
@@ -1167,7 +1210,7 @@ export function Locations(p: LocationsProps) {
   return (
     <Shell p={p} label="locations">
       <Heading p={p} />
-      <div className="grid gap-[var(--g)] wide:grid-cols-3">
+      <div data-items className="grid gap-[var(--g)] wide:grid-cols-3">
         {items.map((l, i) => (
           <div key={i} style={{ borderRadius: "var(--r)" }} className="site-card flex flex-col gap-[var(--g)] overflow-hidden bg-[var(--card)] p-[var(--g)]">
             <div className="aspect-[16/10]"><Photo seed={seed(businessType, `place-${i}`)} w={800} h={500} /></div>
@@ -1182,7 +1225,7 @@ export function Locations(p: LocationsProps) {
 /* --------------------------------- Products -------------------------------- */
 type Product = { name: string; price: string; note: string };
 export type ProductsProps = CommonProps & { items: Product[]; ctaLabel: string };
-export function Products(p: ProductsProps) {
+function ProductsBase(p: ProductsProps) {
   const { businessType } = useSite();
   const items = p.items ?? [];
   const card = (it: Product, i: number, ratio = "aspect-square") => (
@@ -1224,8 +1267,77 @@ export function Products(p: ProductsProps) {
   return (
     <Shell p={p} label="products">
       <Heading p={p} />
-      <div className="grid grid-cols-2 gap-[var(--g)] wide:grid-cols-4">{items.map((it, i) => card(it, i))}</div>
+      <div data-items className="grid grid-cols-2 gap-[var(--g)] wide:grid-cols-4">{items.map((it, i) => card(it, i))}</div>
       {p.ctaLabel ? <div className="mt-[var(--g2)] flex justify-center"><Button ghost>{p.ctaLabel}</Button></div> : null}
     </Shell>
   );
+}
+
+/* ------------- Extra layouts live in more-layouts.tsx; these pick the right one ------------- */
+export function Logos(p: LogosProps) {
+  return M.has("Logos", p.variant) ? <M.Logos {...p} /> : <LogosBase {...p} />;
+}
+export function Features(p: FeaturesProps) {
+  if (MV.has("Features", p.variant)) return <MV.Features {...p} />;
+  if (B.has("Features", p.variant)) return <B.Features {...p} />;
+  return M.has("Features", p.variant) ? <M.Features {...p} /> : <FeaturesBase {...p} />;
+}
+export function ImageText(p: ImageTextProps) {
+  if (B.has("ImageText", p.variant)) return <B.ImageText {...p} />;
+  return M.has("ImageText", p.variant) ? <M.ImageText {...p} /> : <ImageTextBase {...p} />;
+}
+export function Gallery(p: GalleryProps) {
+  if (B.has("Gallery", p.variant)) return <B.Gallery {...p} />;
+  return M.has("Gallery", p.variant) ? <M.Gallery {...p} /> : <GalleryBase {...p} />;
+}
+export function Stats(p: StatsProps) {
+  return M.has("Stats", p.variant) ? <M.Stats {...p} /> : <StatsBase {...p} />;
+}
+export function Testimonials(p: TestimonialsProps) {
+  return M.has("Testimonials", p.variant) ? <M.Testimonials {...p} /> : <TestimonialsBase {...p} />;
+}
+export function Pricing(p: PricingProps) {
+  return M.has("Pricing", p.variant) ? <M.Pricing {...p} /> : <PricingBase {...p} />;
+}
+export function Team(p: TeamProps) {
+  return M.has("Team", p.variant) ? <M.Team {...p} /> : <TeamBase {...p} />;
+}
+export function Faq(p: FaqProps) {
+  return M.has("Faq", p.variant) ? <M.Faq {...p} /> : <FaqBase {...p} />;
+}
+export function Cta(p: CtaProps) {
+  if (B.has("Cta", p.variant)) return <B.Cta {...p} />;
+  return M.has("Cta", p.variant) ? <M.Cta {...p} /> : <CtaBase {...p} />;
+}
+export function Contact(p: ContactProps) {
+  return M.has("Contact", p.variant) ? <M.Contact {...p} /> : <ContactBase {...p} />;
+}
+export function Footer(p: FooterProps) {
+  return M.has("Footer", p.variant) ? <M.Footer {...p} /> : <FooterBase {...p} />;
+}
+export function Values(p: ValuesProps) {
+  return M.has("Values", p.variant) ? <M.Values {...p} /> : <ValuesBase {...p} />;
+}
+export function Milestones(p: MilestonesProps) {
+  return M.has("Milestones", p.variant) ? <M.Milestones {...p} /> : <MilestonesBase {...p} />;
+}
+export function Process(p: ProcessProps) {
+  if (B.has("Process", p.variant)) return <B.Process {...p} />;
+  return M.has("Process", p.variant) ? <M.Process {...p} /> : <ProcessBase {...p} />;
+}
+export function Portfolio(p: PortfolioProps) {
+  return M.has("Portfolio", p.variant) ? <M.Portfolio {...p} /> : <PortfolioBase {...p} />;
+}
+export function CaseStudy(p: CaseStudyProps) {
+  return M.has("CaseStudy", p.variant) ? <M.CaseStudy {...p} /> : <CaseStudyBase {...p} />;
+}
+export function Insights(p: InsightsProps) {
+  return M.has("Insights", p.variant) ? <M.Insights {...p} /> : <InsightsBase {...p} />;
+}
+export function Locations(p: LocationsProps) {
+  return M.has("Locations", p.variant) ? <M.Locations {...p} /> : <LocationsBase {...p} />;
+}
+export function Products(p: ProductsProps) {
+  if (B.has("Products", p.variant)) return <B.Products {...p} />;
+  return M.has("Products", p.variant) ? <M.Products {...p} /> : <ProductsBase {...p} />;
 }
