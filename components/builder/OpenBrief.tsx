@@ -89,7 +89,7 @@ export function OpenBrief({ compact = false }: { compact?: boolean }) {
         className="flex h-9 shrink-0 items-center gap-1.5 rounded-lg px-3 text-[13px] text-muted transition-colors hover:text-ink"
       >
         <FolderOpen size={16} />
-        <span className={compact ? "hidden md:inline" : ""}>Open a brief or deck</span>
+        <span className={compact ? "hidden 2xl:inline" : ""}>Open a brief or deck</span>
       </button>
 
       <dialog

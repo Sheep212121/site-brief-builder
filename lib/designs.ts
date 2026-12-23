@@ -106,8 +106,17 @@ export function pagesIn(id: VisualStyleId, pages: SitePage[], brief: Brief): Sit
  * The sample company names and blurbs a new brief starts with. They show as empty fields, so nobody sends the sample
  * studio as their own company by mistake.
  */
-const SAMPLE_TEXT = new Set([defaultBrief, ...industryPresets, ...starterTemplates.map((t) => t.brief)].flatMap((b) => [b.siteName, b.description]).filter(Boolean));
+const SAMPLE_TEXT = new Set([defaultBrief, ...industryPresets, ...starterTemplates.map((t) => t.brief)].flatMap((b) => [b.siteName, b.description, b.headline, "audience" in b ? b.audience : ""]).filter(Boolean));
 export const ownText = (v?: string) => (v && !SAMPLE_TEXT.has(v) ? v : "");
+
+/** The brief with only what the client gave us, so the sample studio's words never reach the person building the site. */
+export const ownBrief = (brief: Brief): Brief => ({
+  ...brief,
+  siteName: ownText(brief.siteName),
+  headline: ownText(brief.headline),
+  description: ownText(brief.description),
+  audience: ownText(brief.audience),
+});
 
 /** For previews: the client's own name, or a plain stand-in, never the sample studio's. */
 export const previewBrief = (brief: Brief): Brief => ({ ...brief, siteName: ownText(brief.siteName) || "Your business" });

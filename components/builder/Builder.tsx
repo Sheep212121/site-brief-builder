@@ -355,7 +355,7 @@ export function Builder() {
   return (
     <div className="flex min-h-[100dvh] flex-col">
       <StudioUnlock />
-      <header className="sticky top-0 z-40 flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-line bg-panel px-5 pt-2 md:h-16 md:flex-nowrap md:px-[max(2rem,calc((100%_-_1696px)/2))] md:pt-0 no-print">
+      <header className="sticky top-0 z-40 flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-line bg-panel px-5 pt-2 md:px-[max(2rem,calc((100%_-_1696px)/2))] lg:h-16 lg:flex-nowrap lg:pt-0 no-print">
         <div className="flex shrink-0 items-center gap-2.5">
           <Link href="/">
             <Logo />
@@ -365,7 +365,7 @@ export function Builder() {
 
         <nav
           aria-label="Steps"
-          className="order-last flex w-full items-center justify-between md:order-none md:ml-auto md:w-auto md:justify-start md:gap-2"
+          className="order-last flex w-full items-center justify-between lg:order-none lg:ml-auto lg:w-auto lg:justify-start lg:gap-2"
         >
           {clientSteps.map((s) => {
             const active =
@@ -407,7 +407,7 @@ export function Builder() {
                 {active ? (
                   <span
                     aria-hidden
-                    className="absolute inset-x-2 bottom-0 h-[2px] md:-bottom-[12px]"
+                    className="absolute inset-x-2 bottom-0 h-[2px] lg:-bottom-[12px]"
                     style={{ background: "var(--studio-brand)" }}
                   />
                 ) : null}
@@ -416,9 +416,9 @@ export function Builder() {
           })}
         </nav>
 
-        <div className="hidden h-5 w-px bg-line md:block" />
+        <div className="hidden h-5 w-px bg-line lg:block" />
 
-        <div className="ml-auto flex items-center gap-0.5 md:ml-0">
+        <div className="ml-auto flex items-center gap-0.5 lg:ml-0">
           {hydrated && pages.length > 0 ? (
             <button
               type="button"

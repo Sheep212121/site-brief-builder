@@ -3,6 +3,8 @@ import { businessTypes, goals, moods, spacings, textSizes, textScale, labelOf, r
 import { sectionMeta, variantOf } from "./sections-meta";
 import { industryPresets, styleById, visualStyles } from "./visual-styles";
 import type { SitePage } from "./store";
+import { ownBrief } from "./designs";
+import { findLeftovers } from "./placeholders";
 import { attachmentsOf, zipPath } from "./assets";
 import { describeLinks } from "./navlinks";
 import { boxWidthVar, PARTS } from "@/components/sections/shared";
@@ -32,8 +34,18 @@ const bgText: Record<string, string> = {
   default: "page background",
   surface: "soft tinted background",
   accent: "brand accent colour background with contrasting text",
-  inverse: "dark background with light text",
 };
+
+/** Banners whose photo covers the whole section, so the section background never shows. */
+const photoHeroes = new Set(["fullbleed", "giant-word", "word-behind", "grow-photo", "slider"]);
+
+/** "Inverse" swaps the site's text and background colours, so on a dark site it is the light section. */
+function backgroundText(type: string, p: Props, brief: Brief) {
+  if (str(p.background) !== "inverse") return bgText[str(p.background)] ?? "page background";
+  if (type === "Hero" && photoHeroes.has(str(p.variant))) return "the photo, darkened enough for light text to read clearly";
+  const pal = resolvePalette(brief);
+  return `${pal.text} with ${pal.bg} text (the site's text and background colours swapped)`;
+}
 
 function items(p: Props, fmt: (i: Props) => string) {
   const arr = Array.isArray(p.items) ? (p.items as Props[]) : [];
@@ -241,7 +253,7 @@ export function describeSection(type: string, p: Props, brief: Brief, n: number)
   const variant = variantOf(type, str(p.variant));
   const lines = [
     `${n}. ${meta?.label ?? type}: ${variant?.describe ?? "default layout"}.`,
-    `   Title position: ${str(p.titleAlign) || "left"}.${titleSizeText[str(p.titleSize)] ? ` Title size: ${titleSizeText[str(p.titleSize)]}.` : ""} Background: ${bgText[str(p.background)] ?? "page background"}. Spacing: ${spacingText(p, brief)}.`,
+    `   Title position: ${str(p.titleAlign) || "left"}.${titleSizeText[str(p.titleSize)] ? ` Title size: ${titleSizeText[str(p.titleSize)]}.` : ""} Background: ${backgroundText(type, p, brief)}. Spacing: ${spacingText(p, brief)}.`,
     ...contentLines(type, p),
   ];
   if (p.height === "screen" && type !== "Navbar" && type !== "Footer")
@@ -354,7 +366,9 @@ export function describeSection(type: string, p: Props, brief: Brief, n: number)
   return lines.join("\n");
 }
 
-export function buildPrompt(brief: Brief, pages: SitePage[], target: PromptTarget = "general"): string {
+export function buildPrompt(fullBrief: Brief, pages: SitePage[], target: PromptTarget = "general"): string {
+  const brief = ownBrief(fullBrief);
+  const leftovers = findLeftovers(pages);
   const pal = resolvePalette(brief);
   const fonts = resolveFonts(brief);
   const refs = brief.references.filter((r) => r.url.trim());
@@ -423,7 +437,7 @@ ${quoteText(priceQuote(brief, pages), (id) => labelOf(motions, id))}
 ${brief.studioScene ? `- Page scene made in the editor: ${brief.studioScene.layers} layers in ${brief.studioScene.scenes} scene(s), saved in brief.json under brief.studioScene (open it in the D.M studio editor with Import)\n` : ""}${brief.referenceMotions?.length ? `- Motion references the client likes (study how these animate; not part of the price): ${brief.referenceMotions.map((m) => `${m.name} (${m.url})`).join("; ")}\n` : ""}${brief.mustHave.trim() ? `- Must have: ${brief.mustHave.trim()}\n` : ""}${brief.avoid.trim() ? `- Avoid: ${brief.avoid.trim()}\n` : ""}${otherNotesLines(brief).map((l) => `- Client also asked for: ${l}
 `).join("")}${brief.orderNotes?.trim() ? `- Additional client requests / notes: ${brief.orderNotes.trim()}\n` : ""}${elementorBlock}
 # Content and images
-- ${content}
+- ${content}${leftovers.length ? `\n- Still sample text, not from the client: ${leftovers.map((l) => `${pages.length > 1 ? `${l.pageName}, ` : ""}${l.sectionLabel} (${l.fields.join(", ")})`).join("; ")}. Write new wording for these. Never present sample numbers, ratings, reviews, names, prices, addresses, phone numbers or emails as real: leave a clearly marked gap such as [client to confirm] and list every gap at the end.` : ""}
 - ${images}${marked ? "\n- Marked words: text written **like this** is bold, text written ==like this== is highlighted with a soft band of the accent colour behind the words, and text written __like this__ is underlined in the accent colour. Show the words without the marks." : ""}${hasFiles ? "\n- The client attached their own photos and videos to some sections (in the assets folder). Use them where each section says." : ""}
 ${refs.length ? `\n# Reference sites the client likes\n${refs.map((r) => `- ${r.url.trim()}${r.likes.trim() ? `: likes ${r.likes.trim()}` : ""}`).join("\n")}\n` : ""}
 ${features.length ? `# Extra features to build\n${features.map((a) => `- ${a.label}: ${a.text}`).join("\n")}\n\n` : ""}# Pages and sections
@@ -467,7 +481,8 @@ export function buildSpec(brief: Brief, pages: SitePage[], version: number) {
 }
 
 /** Crisp 10-line Style Studio brief summary for `website-design-brief.txt` and Copy brief. */
-export function buildPlainDesignBrief(brief: Brief, pages: SitePage[]): string {
+export function buildPlainDesignBrief(fullBrief: Brief, pages: SitePage[]): string {
+  const brief = ownBrief(fullBrief);
   const pal = resolvePalette(brief);
   const fonts = resolveFonts(brief);
   const spec = styleById(brief.visualStyle);
@@ -490,11 +505,11 @@ export function buildPlainDesignBrief(brief: Brief, pages: SitePage[]): string {
     .join(", ");
 
   return [
-    `Company: ${brief.siteName || "Forma Atelier"}`,
+    `Company: ${brief.siteName || "(not given)"}`,
     `Contact: ${[brief.contactName, brief.contactPhone, brief.contactEmail].filter(Boolean).join(", ") || "Not given"}`,
     `Industry: ${preset?.label ?? labelOf(businessTypes, brief.businessType)}`,
     `Final style: ${spec.label} (${spec.describe})`,
-    `Headline: ${brief.headline || "Space for better living."}`,
+    `Headline: ${brief.headline || "(not given)"}`,
     `Palette: ${pal.label} — Primary ${pal.accent}, Secondary ${pal.secondary}, Background ${pal.bg}`,
     `Typeface: ${brief.customTypography ? `${fonts.heading} + ${fonts.body}` : `Template default (${fonts.heading})`}`,
     `Section order: ${orderList || "Introduction, Contact"}`,
